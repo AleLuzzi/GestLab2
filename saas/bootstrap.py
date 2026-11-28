@@ -53,6 +53,7 @@ MIGRATION_ORDER = (
     "20261114_refresh_token.sql",
     "20261114_audit_log.sql",
     "20261114_tenant_not_null.sql",
+    "20261128_categorie_articoli.sql",
 )
 
 
@@ -628,7 +629,67 @@ def _migrazione_gia_applicata(cursor, migrazione):
             for statement in statements
         )
 
+    if migrazione == "20261128_categorie_articoli.sql":
+        if not _tabella_esiste(cursor, "categorie") or _tabella_esiste(
+            cursor, "merceologie"
+        ):
+            return False
+        colonne = _colonne_tabella(cursor, "articoli")
+        if "categoria_id" not in colonne or "categoria" in colonne:
+            return False
+        if "idx_articoli_categoria" not in _indici_tabella(cursor, "articoli"):
+            return False
+        cursor.execute("SHOW CREATE TABLE `articoli`")
+        schema_articoli = cursor.fetchone()[1].upper()
+        cursor.execute("SHOW CREATE TABLE `categorie`")
+        schema_categorie = cursor.fetchone()[1].upper()
+        return (
+            "FK_ARTICOLI_CATEGORIA" in schema_articoli
+            and "UQ_CATEGORIE_TENANT_ID" in schema_categorie
+            and "UQ_CATEGORIE_TENANT_NOME" in schema_categorie
+            and "IDX_CATEGORIE_TENANT_NOME" in schema_categorie
+            and "FK_CATEGORIE_TENANT" in schema_categorie
+        )
+
     raise ValueError(f"Migrazione non registrata: {migrazione}")
+
+
+_DROP_MERCEOLOGIE = re.compile(r"DROP TABLE IF EXISTS `merceologie`\Z")
+_IDENTIFICATORE_SQL = re.compile(r"[A-Za-z0-9_]+")
+
+
+def _rimuovi_fk_verso_merceologie(cursor):
+    """Toglie i vincoli che puntano a merceologie, senza copiare quelle righe."""
+    if not _tabella_esiste(cursor, "merceologie"):
+        return
+    cursor.execute(
+        "SELECT TABLE_NAME, CONSTRAINT_NAME "
+        "FROM information_schema.KEY_COLUMN_USAGE "
+        "WHERE TABLE_SCHEMA = DATABASE() "
+        "AND REFERENCED_TABLE_NAME = 'merceologie'"
+    )
+    visti = set()
+    for tabella, vincolo in cursor.fetchall():
+        if (tabella, vincolo) in visti:
+            continue
+        visti.add((tabella, vincolo))
+        if (
+            _IDENTIFICATORE_SQL.fullmatch(tabella) is None
+            or _IDENTIFICATORE_SQL.fullmatch(vincolo) is None
+        ):
+            raise RuntimeError(
+                f"Vincolo non atteso verso merceologie: {tabella}.{vincolo}"
+            )
+        cursor.execute(f"ALTER TABLE `{tabella}` DROP FOREIGN KEY `{vincolo}`")
+
+
+def _esegui_statement_migrazione(cursor, statement):
+    if _effetto_vincolo_tenant_presente(cursor, statement):
+        return
+    _prepara_tenant_obbligatorio(cursor, statement)
+    if _DROP_MERCEOLOGIE.fullmatch(statement):
+        _rimuovi_fk_verso_merceologie(cursor)
+    cursor.execute(statement)
 
 
 def _registra_migrazione(cursor, migrazione):
@@ -669,10 +730,7 @@ def _applica_migrazioni(cursor, commit, database_nuovo=False):
         if not statements:
             raise ValueError(f"Nessuno statement nella migrazione: {percorso}")
         for statement in statements:
-            if _effetto_vincolo_tenant_presente(cursor, statement):
-                continue
-            _prepara_tenant_obbligatorio(cursor, statement)
-            cursor.execute(statement)
+            _esegui_statement_migrazione(cursor, statement)
 
         _registra_migrazione(cursor, migrazione)
         commit()

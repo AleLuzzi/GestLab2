@@ -205,13 +205,48 @@ class MerceologiaOut(ModelloAPI):
 
 
 # ------------------------------------------------------------------------- #
+#  Categorie articoli
+# ------------------------------------------------------------------------- #
+
+class CategoriaCreate(ModelloAPI):
+    nome: str = Field(..., min_length=1, max_length=80)
+
+    @field_validator("nome")
+    @classmethod
+    def normalizza_nome(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Il nome della categoria non puo' essere vuoto")
+        return value
+
+
+class CategoriaUpdate(ModelloAPI):
+    nome: str | None = Field(default=None, max_length=80)
+
+    @field_validator("nome")
+    @classmethod
+    def normalizza_nome(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("Il nome della categoria non puo' essere vuoto")
+        return value
+
+
+class CategoriaOut(ModelloAPI):
+    id: int
+    nome: str
+
+
+# ------------------------------------------------------------------------- #
 #  Articoli e ingressi tracciati
 # ------------------------------------------------------------------------- #
 
 class ArticoloCreate(ModelloAPI):
     nome: str = Field(..., min_length=1, max_length=120)
     codice: str | None = Field(default=None, max_length=60)
-    categoria: str | None = Field(default=None, max_length=80)
+    categoria_id: int | None = Field(default=None, gt=0)
     unita_misura: str = Field(default="kg", min_length=1, max_length=8)
     ean: str | None = Field(default=None, max_length=32)
     prezzo_unitario: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
@@ -221,7 +256,7 @@ class ArticoloCreate(ModelloAPI):
 class ArticoloUpdate(ModelloAPI):
     nome: str = Field(..., min_length=1, max_length=120)
     codice: str | None = Field(default=None, max_length=60)
-    categoria: str | None = Field(default=None, max_length=80)
+    categoria_id: int | None = Field(default=None, gt=0)
     unita_misura: str = Field(..., min_length=1, max_length=8)
     ean: str | None = Field(default=None, max_length=32)
     prezzo_unitario: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
@@ -234,6 +269,7 @@ class ArticoloOut(ModelloAPI):
     codice: str | None = None
     nome: str
     categoria: str | None = None
+    categoria_id: int | None = None
     unita_misura: str
     ean: str | None = None
     prezzo_unitario: Decimal | None = None
@@ -246,6 +282,7 @@ class ListinoArticoloOut(ModelloAPI):
     codice: str | None = None
     nome: str
     categoria: str | None = None
+    categoria_id: int | None = None
     unita_misura: str
     prezzo_unitario: Decimal | None = None
     quantita_disponibile: Decimal

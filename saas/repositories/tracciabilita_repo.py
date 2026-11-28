@@ -75,6 +75,35 @@ class ConfermaTmcScadutoRichiesta(Exception):
     """Il TMC superato richiede una conferma esplicita dell'operatore."""
 
 
+class CategoriaNonDelTenant(Exception):
+    """La categoria non esiste oppure appartiene a un altro tenant."""
+
+
+_JOIN_CATEGORIE = (
+    "LEFT JOIN categorie c "
+    "ON c.tenant_id = a.tenant_id AND c.id = a.categoria_id "
+)
+
+
+def _nome_categoria_del_tenant(cursor, tenant_id, categoria_id):
+    """Nome della categoria del tenant. None se l'articolo resta senza categoria.
+
+    Un id assente o di un altro tenant è rifiutato prima della scrittura.
+    """
+    if categoria_id is None:
+        return None
+    cursor.execute(
+        "SELECT nome FROM categorie WHERE tenant_id = %s AND id = %s",
+        (tenant_id, categoria_id),
+    )
+    row = cursor.fetchone()
+    if row is None:
+        raise CategoriaNonDelTenant(
+            "La categoria non appartiene al laboratorio."
+        )
+    return row[0]
+
+
 def _data_valore(value):
     if isinstance(value, datetime):
         return value.date()
@@ -85,37 +114,41 @@ def _data_valore(value):
     return None
 
 
+def _articolo_da_riga(row):
+    return {
+        "id": row[0],
+        "codice": row[1],
+        "nome": row[2],
+        "categoria": row[3],
+        "unita_misura": row[4],
+        "ean": row[5],
+        "prezzo_unitario": str(row[6]) if row[6] is not None else None,
+        "attivo": bool(row[7]),
+        "utilizzabile_come_input": bool(row[8]),
+        "categoria_id": _row_value(row, 9),
+    }
+
+
 def lista_articoli(tenant_id):
     with connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT id, codice, nome, categoria, unita_misura, ean, "
-            "prezzo_unitario, attivo, "
-            "utilizzabile_come_input "
-            "FROM articoli WHERE tenant_id = %s ORDER BY nome, id",
+            "SELECT a.id, a.codice, a.nome, c.nome, a.unita_misura, a.ean, "
+            "a.prezzo_unitario, a.attivo, "
+            "a.utilizzabile_come_input, a.categoria_id "
+            "FROM articoli a "
+            f"{_JOIN_CATEGORIE}"
+            "WHERE a.tenant_id = %s ORDER BY a.nome, a.id",
             (tenant_id,),
         )
-        return [
-            {
-                "id": row[0],
-                "codice": row[1],
-                "nome": row[2],
-                "categoria": row[3],
-                "unita_misura": row[4],
-                "ean": row[5],
-                "prezzo_unitario": str(row[6]) if row[6] is not None else None,
-                "attivo": bool(row[7]),
-                "utilizzabile_come_input": bool(row[8]),
-            }
-            for row in cursor.fetchall()
-        ]
+        return [_articolo_da_riga(row) for row in cursor.fetchall()]
 
 
 def crea_articolo(
     tenant_id,
     codice,
     nome,
-    categoria,
+    categoria_id,
     unita_misura,
     utilizzabile_come_input=True,
     ean=None,
@@ -123,16 +156,23 @@ def crea_articolo(
 ):
     with connection() as conn:
         cursor = conn.cursor()
+        try:
+            nome_categoria = _nome_categoria_del_tenant(
+                cursor, tenant_id, categoria_id
+            )
+        except CategoriaNonDelTenant:
+            conn.rollback()
+            raise
         cursor.execute(
             "INSERT INTO articoli "
-            "(tenant_id, codice, nome, categoria, unita_misura, ean, "
+            "(tenant_id, codice, nome, categoria_id, unita_misura, ean, "
             "prezzo_unitario, utilizzabile_come_input) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 tenant_id,
                 codice,
                 nome,
-                categoria,
+                categoria_id,
                 unita_misura,
                 ean,
                 prezzo_unitario,
@@ -145,7 +185,8 @@ def crea_articolo(
         "id": articolo_id,
         "codice": codice,
         "nome": nome,
-        "categoria": categoria,
+        "categoria": nome_categoria,
+        "categoria_id": categoria_id,
         "unita_misura": unita_misura,
         "ean": ean,
         "prezzo_unitario": str(prezzo_unitario) if prezzo_unitario is not None else None,
@@ -159,7 +200,7 @@ def aggiorna_articolo(
     articolo_id,
     codice,
     nome,
-    categoria,
+    categoria_id,
     unita_misura,
     attivo,
     utilizzabile_come_input=None,
@@ -170,8 +211,13 @@ def aggiorna_articolo(
 ):
     with connection() as conn:
         cursor = conn.cursor()
+        try:
+            _nome_categoria_del_tenant(cursor, tenant_id, categoria_id)
+        except CategoriaNonDelTenant:
+            conn.rollback()
+            raise
         cursor.execute(
-            "UPDATE articoli SET codice = %s, nome = %s, categoria = %s, "
+            "UPDATE articoli SET codice = %s, nome = %s, categoria_id = %s, "
             "unita_misura = %s, "
             "ean = CASE WHEN %s THEN %s ELSE ean END, "
             "prezzo_unitario = CASE WHEN %s THEN %s ELSE prezzo_unitario END, "
@@ -181,7 +227,7 @@ def aggiorna_articolo(
             (
                 codice,
                 nome,
-                categoria,
+                categoria_id,
                 unita_misura,
                 int(ean_impostato),
                 ean,
@@ -194,10 +240,12 @@ def aggiorna_articolo(
             ),
         )
         cursor.execute(
-            "SELECT id, codice, nome, categoria, unita_misura, ean, "
-            "prezzo_unitario, attivo, "
-            "utilizzabile_come_input "
-            "FROM articoli WHERE tenant_id = %s AND id = %s",
+            "SELECT a.id, a.codice, a.nome, c.nome, a.unita_misura, a.ean, "
+            "a.prezzo_unitario, a.attivo, "
+            "a.utilizzabile_come_input, a.categoria_id "
+            "FROM articoli a "
+            f"{_JOIN_CATEGORIE}"
+            "WHERE a.tenant_id = %s AND a.id = %s",
             (tenant_id, articolo_id),
         )
         row = cursor.fetchone()
@@ -205,17 +253,7 @@ def aggiorna_articolo(
             conn.rollback()
             return None
         conn.commit()
-    return {
-        "id": row[0],
-        "codice": row[1],
-        "nome": row[2],
-        "categoria": row[3],
-        "unita_misura": row[4],
-        "ean": row[5],
-        "prezzo_unitario": str(row[6]) if row[6] is not None else None,
-        "attivo": bool(row[7]),
-        "utilizzabile_come_input": bool(row[8]),
-    }
+    return _articolo_da_riga(row)
 
 
 def disattiva_articolo(tenant_id, articolo_id, utente_email=None):
@@ -607,9 +645,10 @@ def lista_lotti(tenant_id, solo_disponibili=False, data_dal=None, data_al=None):
         "l.codice_lotto, l.data_creazione, l.data_scadenza, l.lotto_fornitore, "
         "l.origine, l.temperatura_ingresso, l.quantita_iniziale, "
         "l.quantita_disponibile, l.unita_misura, l.documento_ingresso_id, "
-        "l.lavorazione_id, a.categoria, l.note_lotto, l.data_tmc "
+        "l.lavorazione_id, c.nome, l.note_lotto, l.data_tmc "
         "FROM lotti l JOIN articoli a "
         "ON a.tenant_id = l.tenant_id AND a.id = l.articolo_id "
+        f"{_JOIN_CATEGORIE}"
         "WHERE l.tenant_id = %s"
     )
     params = [tenant_id]
@@ -701,11 +740,12 @@ def riepilogo_inventario(tenant_id):
         cursor = conn.cursor()
         cursor.execute(
             "SELECT a.id, a.codice, a.nome, a.unita_misura, "
-            "COALESCE(SUM(l.quantita_disponibile), 0) "
+            "COALESCE(SUM(l.quantita_disponibile), 0), c.nome "
             "FROM articoli a LEFT JOIN lotti l "
             "ON l.tenant_id = a.tenant_id AND l.articolo_id = a.id "
+            f"{_JOIN_CATEGORIE}"
             "WHERE a.tenant_id = %s "
-            "GROUP BY a.id, a.codice, a.nome, a.unita_misura "
+            "GROUP BY a.id, a.codice, a.nome, a.unita_misura, c.nome "
             "ORDER BY a.nome, a.id",
             (tenant_id,),
         )
@@ -716,6 +756,7 @@ def riepilogo_inventario(tenant_id):
                 "articolo": row[2],
                 "unita_misura": row[3],
                 "quantita_teorica": str(row[4]),
+                "categoria": _row_value(row, 5),
             }
             for row in cursor.fetchall()
         ]
@@ -741,18 +782,20 @@ def listino_operativo(tenant_id, solo_disponibili=True):
     with connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT a.id, a.codice, a.nome, a.categoria, a.unita_misura, "
+            "SELECT a.id, a.codice, a.nome, c.nome, a.unita_misura, "
             "a.prezzo_unitario, "
             f"COALESCE(SUM(CASE WHEN {_LOTTO_VENDIBILE} "
             "THEN l.quantita_disponibile ELSE 0 END), 0), "
-            f"COUNT(CASE WHEN {_LOTTO_VENDIBILE} THEN 1 END) "
+            f"COUNT(CASE WHEN {_LOTTO_VENDIBILE} THEN 1 END), "
+            "a.categoria_id "
             "FROM articoli a LEFT JOIN lotti l "
             "ON l.tenant_id = a.tenant_id AND l.articolo_id = a.id "
+            f"{_JOIN_CATEGORIE}"
             "WHERE a.tenant_id = %s AND a.attivo = 1 "
-            "GROUP BY a.id, a.codice, a.nome, a.categoria, a.unita_misura, "
-            "a.prezzo_unitario "
+            "GROUP BY a.id, a.codice, a.nome, c.nome, a.unita_misura, "
+            "a.prezzo_unitario, a.categoria_id "
             f"{having}"
-            "ORDER BY COALESCE(a.categoria, ''), a.nome, a.id",
+            "ORDER BY COALESCE(c.nome, ''), a.nome, a.id",
             (tenant_id,),
         )
         rows = []
@@ -765,6 +808,7 @@ def listino_operativo(tenant_id, solo_disponibili=True):
                     "codice": row[1],
                     "nome": row[2],
                     "categoria": categoria or None,
+                    "categoria_id": _row_value(row, 8),
                     "unita_misura": row[4],
                     "prezzo_unitario": (
                         str(row[5]) if row[5] is not None else None
@@ -784,9 +828,10 @@ def lotti_disponibili_vendita(tenant_id):
         cursor.execute(
             "SELECT l.id, l.articolo_id, a.nome, l.tipo_lotto, "
             "l.codice_lotto, l.data_scadenza, l.quantita_disponibile, "
-            "l.unita_misura, l.data_tmc, a.prezzo_unitario, a.categoria "
+            "l.unita_misura, l.data_tmc, a.prezzo_unitario, c.nome "
             "FROM lotti l JOIN articoli a "
             "ON a.tenant_id = l.tenant_id AND a.id = l.articolo_id "
+            f"{_JOIN_CATEGORIE}"
             "WHERE l.tenant_id = %s AND a.attivo = 1 AND l.attivo = 1 "
             "AND l.quantita_disponibile > 0 "
             "AND (l.data_scadenza IS NULL OR l.data_scadenza >= CURRENT_DATE) "

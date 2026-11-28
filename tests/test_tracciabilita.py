@@ -66,8 +66,8 @@ class TracciabilitaTests(unittest.TestCase):
     def test_inventory_summary_sums_lot_stock_by_article_and_tenant(self):
         cursor = FakeCursor(
             lambda query, params: [
-                (3, "CST", "Costata", "kg", Decimal("9.250")),
-                (4, "SNG", "Sanguinaccio", "pz", Decimal("0.000")),
+                (3, "CST", "Costata", "kg", Decimal("9.250"), "Bovino"),
+                (4, "SNG", "Sanguinaccio", "pz", Decimal("0.000"), None),
             ]
         )
 
@@ -87,6 +87,7 @@ class TracciabilitaTests(unittest.TestCase):
                     "articolo": "Costata",
                     "unita_misura": "kg",
                     "quantita_teorica": "9.250",
+                    "categoria": "Bovino",
                 },
                 {
                     "articolo_id": 4,
@@ -94,12 +95,18 @@ class TracciabilitaTests(unittest.TestCase):
                     "articolo": "Sanguinaccio",
                     "unita_misura": "pz",
                     "quantita_teorica": "0.000",
+                    "categoria": None,
                 },
             ],
         )
         query, params = cursor.statements[0]
         self.assertIn("COALESCE(SUM(l.quantita_disponibile), 0)", query)
         self.assertIn("LEFT JOIN lotti", query)
+        self.assertIn("LEFT JOIN categorie c", query)
+        self.assertIn(
+            "ON c.tenant_id = a.tenant_id AND c.id = a.categoria_id",
+            query,
+        )
         self.assertIn("WHERE a.tenant_id = %s", query)
         self.assertEqual(params, (42,))
 
@@ -294,9 +301,100 @@ class TracciabilitaTests(unittest.TestCase):
         self.assertEqual(lotti[0]["categoria"], "Suino")
         self.assertEqual(lotti[0]["note_lotto"], "Bio; razza: esempio")
         query, params = cursor.statements[0]
-        self.assertIn("a.categoria", query)
+        self.assertIn("LEFT JOIN categorie c", query)
+        self.assertIn(
+            "ON c.tenant_id = a.tenant_id AND c.id = a.categoria_id",
+            query,
+        )
+        self.assertIn("c.nome", query)
+        self.assertNotRegex(query, r"a\.categoria(?!_id)")
         self.assertIn("AND l.quantita_disponibile > 0", query)
         self.assertEqual(params, (42,))
+
+    def test_crea_articolo_rejects_category_outside_tenant(self):
+        cursor = FakeCursor(lambda query, params: [])
+        conn = FakeConnection(cursor)
+
+        @contextmanager
+        def fake_connection():
+            yield conn
+
+        with patch.object(tracciabilita_repo, "connection", fake_connection):
+            with self.assertRaises(tracciabilita_repo.CategoriaNonDelTenant):
+                tracciabilita_repo.crea_articolo(42, "SAL", "Salsiccia", 99, "kg")
+
+        self.assertEqual(conn.commits, 0)
+        self.assertEqual(conn.rollbacks, 1)
+        self.assertFalse(
+            any(query.startswith("INSERT") for query, _ in cursor.statements)
+        )
+        query, params = cursor.statements[0]
+        self.assertIn("FROM categorie", query)
+        self.assertEqual(params, (42, 99))
+
+    def test_crea_articolo_writes_category_id_and_returns_name(self):
+        def handle(query, params):
+            if "FROM categorie" in query:
+                return [("Suino",)]
+            return []
+
+        cursor = FakeCursor(handle)
+
+        @contextmanager
+        def fake_connection():
+            yield FakeConnection(cursor)
+
+        with patch.object(tracciabilita_repo, "connection", fake_connection):
+            articolo = tracciabilita_repo.crea_articolo(
+                42, "SAL", "Salsiccia", 5, "kg"
+            )
+
+        self.assertEqual(articolo["categoria"], "Suino")
+        self.assertEqual(articolo["categoria_id"], 5)
+        insert = next(
+            item for item in cursor.statements if item[0].startswith("INSERT")
+        )
+        self.assertIn("categoria_id", insert[0])
+        self.assertNotIn("nome, categoria,", insert[0])
+        self.assertEqual(insert[1][3], 5)
+
+    def test_crea_articolo_without_category_skips_lookup(self):
+        cursor = FakeCursor(lambda query, params: [])
+
+        @contextmanager
+        def fake_connection():
+            yield FakeConnection(cursor)
+
+        with patch.object(tracciabilita_repo, "connection", fake_connection):
+            articolo = tracciabilita_repo.crea_articolo(
+                42, "SAL", "Salsiccia", None, "kg"
+            )
+
+        self.assertIsNone(articolo["categoria"])
+        self.assertIsNone(articolo["categoria_id"])
+        self.assertFalse(
+            any("categorie" in query for query, _ in cursor.statements)
+        )
+
+    def test_aggiorna_articolo_rejects_category_outside_tenant(self):
+        cursor = FakeCursor(lambda query, params: [])
+        conn = FakeConnection(cursor)
+
+        @contextmanager
+        def fake_connection():
+            yield conn
+
+        with patch.object(tracciabilita_repo, "connection", fake_connection):
+            with self.assertRaises(tracciabilita_repo.CategoriaNonDelTenant):
+                tracciabilita_repo.aggiorna_articolo(
+                    42, 7, "SAL", "Salsiccia", 99, "kg", True
+                )
+
+        self.assertEqual(conn.commits, 0)
+        self.assertEqual(conn.rollbacks, 1)
+        self.assertFalse(
+            any(query.startswith("UPDATE") for query, _ in cursor.statements)
+        )
 
     def test_lista_lotti_filters_by_inclusive_date_range(self):
         cursor = FakeCursor(lambda query, params: [])

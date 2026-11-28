@@ -28,7 +28,7 @@ from saas import auth, errori_operatore, osservabilita
 
 valida_hosting_gestito()
 osservabilita.avvia_error_tracking()
-from saas.repositories import audit_repo, print_repo, tenant_repo, tracciabilita_repo
+from saas.repositories import audit_repo, categorie_repo, print_repo, tenant_repo, tracciabilita_repo
 from saas.services import export_tenant, login_guard, password_reset, sessioni
 from saas.services import vendite as vendite_service
 from saas.schemas import (
@@ -44,6 +44,9 @@ from saas.schemas import (
     MessaggioResponse,
     PasswordDimenticataRequest,
     PasswordReimpostaRequest,
+    CategoriaCreate,
+    CategoriaOut,
+    CategoriaUpdate,
     MerceologiaCreate,
     MerceologiaOut,
     MerceologiaUpdate,
@@ -571,6 +574,68 @@ def elimina_merceologia(
     )
 
 
+def _errore_categoria_duplicata(exc):
+    raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
+# ------------------------------------------------------------------------- #
+#  Categorie
+# ------------------------------------------------------------------------- #
+
+@app.get("/api/v1/categorie", response_model=list[CategoriaOut])
+def lista_categorie(user: dict = Depends(auth.get_current_user)):
+    """Elenco categorie del tenant corrente, ordinato per nome."""
+    return [
+        CategoriaOut(id=categoria["id"], nome=categoria["nome"])
+        for categoria in categorie_repo.lista_categorie(user["tenant_id"])
+    ]
+
+
+@app.post("/api/v1/categorie", response_model=CategoriaOut, status_code=status.HTTP_201_CREATED)
+def crea_categoria(
+    payload: CategoriaCreate,
+    user: dict = Depends(auth.require_roles("admin", "operatore")),
+):
+    """Crea una categoria nel tenant corrente."""
+    try:
+        categoria = categorie_repo.crea_categoria(user["tenant_id"], payload.nome)
+    except categorie_repo.CategoriaDuplicata as exc:
+        _errore_categoria_duplicata(exc)
+    return CategoriaOut(id=categoria["id"], nome=categoria["nome"])
+
+
+@app.put("/api/v1/categorie/{categoria_id}", response_model=CategoriaOut)
+def aggiorna_categoria(
+    categoria_id: int,
+    payload: CategoriaUpdate,
+    user: dict = Depends(auth.require_roles("admin", "operatore")),
+):
+    """Rinomina una categoria del tenant corrente."""
+    try:
+        categoria = categorie_repo.aggiorna_categoria(
+            user["tenant_id"], categoria_id, payload.nome
+        )
+    except categorie_repo.CategoriaDuplicata as exc:
+        _errore_categoria_duplicata(exc)
+    if categoria is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria non trovata")
+    return CategoriaOut(id=categoria["id"], nome=categoria["nome"])
+
+
+@app.delete("/api/v1/categorie/{categoria_id}", status_code=status.HTTP_204_NO_CONTENT)
+def elimina_categoria(
+    categoria_id: int,
+    user: dict = Depends(auth.require_roles("admin")),
+):
+    """Elimina una categoria del tenant corrente."""
+    try:
+        eliminata = categorie_repo.elimina_categoria(user["tenant_id"], categoria_id)
+    except categorie_repo.CategoriaInUso as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    if not eliminata:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria non trovata")
+
+
 # ------------------------------------------------------------------------- #
 #  Articoli
 # ------------------------------------------------------------------------- #
@@ -591,16 +656,19 @@ def crea_articolo(
     user: dict = Depends(auth.require_roles("admin", "operatore")),
 ):
     """Crea un articolo nel tenant corrente."""
-    return tracciabilita_repo.crea_articolo(
-        user["tenant_id"],
-        payload.codice,
-        payload.nome,
-        payload.categoria,
-        payload.unita_misura,
-        payload.utilizzabile_come_input,
-        payload.ean,
-        payload.prezzo_unitario,
-    )
+    try:
+        return tracciabilita_repo.crea_articolo(
+            user["tenant_id"],
+            payload.codice,
+            payload.nome,
+            payload.categoria_id,
+            payload.unita_misura,
+            payload.utilizzabile_come_input,
+            payload.ean,
+            payload.prezzo_unitario,
+        )
+    except tracciabilita_repo.CategoriaNonDelTenant as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria non trovata") from exc
 
 
 @app.put("/api/v1/articoli/{articolo_id}", response_model=ArticoloOut)
@@ -610,20 +678,23 @@ def aggiorna_articolo(
     user: dict = Depends(auth.require_roles("admin", "operatore")),
 ):
     """Aggiorna un articolo del tenant corrente."""
-    articolo = tracciabilita_repo.aggiorna_articolo(
-        user["tenant_id"],
-        articolo_id,
-        payload.codice,
-        payload.nome,
-        payload.categoria,
-        payload.unita_misura,
-        payload.attivo,
-        payload.utilizzabile_come_input,
-        payload.ean,
-        payload.prezzo_unitario,
-        "ean" in payload.model_fields_set,
-        "prezzo_unitario" in payload.model_fields_set,
-    )
+    try:
+        articolo = tracciabilita_repo.aggiorna_articolo(
+            user["tenant_id"],
+            articolo_id,
+            payload.codice,
+            payload.nome,
+            payload.categoria_id,
+            payload.unita_misura,
+            payload.attivo,
+            payload.utilizzabile_come_input,
+            payload.ean,
+            payload.prezzo_unitario,
+            "ean" in payload.model_fields_set,
+            "prezzo_unitario" in payload.model_fields_set,
+        )
+    except tracciabilita_repo.CategoriaNonDelTenant as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria non trovata") from exc
     if articolo is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Articolo non trovato")
     return articolo

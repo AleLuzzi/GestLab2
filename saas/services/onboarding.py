@@ -7,8 +7,19 @@ from saas.repositories import tenant_repo
 from saas.schemas import OnboardingRichiesta
 
 
+# Unico elenco ordinato delle categorie del catalogo macelleria.
+# Stesso ordine di ORDINE_CATEGORIE_INGRESSO in web/js/features/ingresso-merce.js.
+CATEGORIE_MACELLERIA = (
+    "Bovino",
+    "Vitello",
+    "Suino",
+    "Condimento",
+    "Preparato",
+)
+
 # Anagrafica di partenza per una macelleria. Senza prezzi, EAN, lotti o giacenze:
 # il laboratorio li registra con l'ingresso e il listino.
+# Il terzo campo è un nome di CATEGORIE_MACELLERIA.
 TEMPLATE_MACELLERIA = (
     ("BOV-MEZZENA", "Mezzena bovina", "Bovino", "kg", True),
     ("BOV-COLLO", "Collo bovino", "Bovino", "kg", True),

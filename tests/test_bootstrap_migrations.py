@@ -562,7 +562,10 @@ class BootstrapMigrationsTests(unittest.TestCase):
 
     def test_tenant_not_null_migration_is_skipped_when_constraints_exist(self):
         migration = "20261114_tenant_not_null.sql"
-        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        self.assertEqual(
+            bootstrap.MIGRATION_ORDER[bootstrap.MIGRATION_ORDER.index(migration) + 1],
+            "20261128_categorie_articoli.sql",
+        )
         statements = bootstrap._parse_sql_statements(
             Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")
         )
@@ -621,6 +624,127 @@ class BootstrapMigrationsTests(unittest.TestCase):
                 TenantCursor(),
                 "ALTER TABLE `reparti` MODIFY COLUMN `tenant_id` bigint NOT NULL",
             )
+
+    def test_categorie_migration_is_recognized_when_the_link_is_complete(self):
+        migration = "20261128_categorie_articoli.sql"
+        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        sql = Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS `categorie`", sql)
+        self.assertIn("fk_articoli_categoria", sql)
+        self.assertIn("DROP TABLE IF EXISTS `merceologie`", sql)
+        self.assertNotIn("articoli_bilancia", sql)
+
+        class CategorieCursor:
+            def __init__(
+                self,
+                categorie=True,
+                merceologie=False,
+                columns=None,
+                indici=None,
+                articoli="",
+                categorie_sql="",
+            ):
+                self.categorie = categorie
+                self.merceologie = merceologie
+                self.columns = columns or set()
+                self.indici = indici or set()
+                self.articoli = articoli
+                self.categorie_sql = categorie_sql
+                self.one = (0,)
+                self.rows = []
+
+            def execute(self, query, params=None):
+                if "information_schema.tables" in query:
+                    presente = (
+                        params[0] == "categorie"
+                        and self.categorie
+                        or params[0] == "merceologie"
+                        and self.merceologie
+                    )
+                    self.one = (1 if presente else 0,)
+                elif query == "SHOW COLUMNS FROM `articoli`":
+                    self.rows = [(column,) for column in self.columns]
+                elif query == "SHOW INDEX FROM `articoli`":
+                    self.rows = [(None, None, nome) for nome in self.indici]
+                elif query == "SHOW CREATE TABLE `articoli`":
+                    self.one = ("articoli", self.articoli)
+                elif query == "SHOW CREATE TABLE `categorie`":
+                    self.one = ("categorie", self.categorie_sql)
+                else:
+                    raise AssertionError(f"Query inattesa: {query}")
+
+            def fetchone(self):
+                return self.one
+
+            def fetchall(self):
+                return self.rows
+
+        completo = CategorieCursor(
+            columns={"id", "tenant_id", "categoria_id"},
+            indici={"idx_articoli_categoria"},
+            articoli="CONSTRAINT `fk_articoli_categoria`",
+            categorie_sql=(
+                "UNIQUE KEY `uq_categorie_tenant_id` "
+                "UNIQUE KEY `uq_categorie_tenant_nome` "
+                "KEY `idx_categorie_tenant_nome` "
+                "CONSTRAINT `fk_categorie_tenant`"
+            ),
+        )
+        self.assertTrue(bootstrap._migrazione_gia_applicata(completo, migration))
+        self.assertFalse(
+            bootstrap._migrazione_gia_applicata(
+                CategorieCursor(categorie=False), migration
+            )
+        )
+        self.assertFalse(
+            bootstrap._migrazione_gia_applicata(
+                CategorieCursor(merceologie=True), migration
+            )
+        )
+        self.assertFalse(
+            bootstrap._migrazione_gia_applicata(
+                CategorieCursor(
+                    columns={"id", "categoria", "categoria_id"},
+                    indici={"idx_articoli_categoria"},
+                    articoli="CONSTRAINT `fk_articoli_categoria`",
+                    categorie_sql=completo.categorie_sql,
+                ),
+                migration,
+            )
+        )
+
+    def test_drop_merceologie_removes_referencing_foreign_keys_first(self):
+        class VincoliCursor:
+            def __init__(self):
+                self.executed = []
+
+            def execute(self, query, params=None):
+                self.executed.append(query)
+
+            def fetchone(self):
+                return (1,)
+
+            def fetchall(self):
+                return [
+                    ("tagli", "fk_tagli_merceologia"),
+                    ("tagli", "fk_tagli_merceologia"),
+                ]
+
+        cursor = VincoliCursor()
+        bootstrap._esegui_statement_migrazione(
+            cursor, "DROP TABLE IF EXISTS `merceologie`"
+        )
+        self.assertEqual(
+            cursor.executed[-2],
+            "ALTER TABLE `tagli` DROP FOREIGN KEY `fk_tagli_merceologia`",
+        )
+        self.assertEqual(cursor.executed[-1], "DROP TABLE IF EXISTS `merceologie`")
+        self.assertEqual(
+            cursor.executed.count(
+                "ALTER TABLE `tagli` DROP FOREIGN KEY `fk_tagli_merceologia`"
+            ),
+            1,
+        )
 
 
 if __name__ == "__main__":

@@ -89,7 +89,7 @@ def _prepara_laboratorio(tenant_id: int):
         salsiccia,
         art_sal["codice"],
         art_sal["nome"],
-        art_sal["categoria"],
+        art_sal["categoria_id"],
         art_sal["unita_misura"],
         True,
         utilizzabile_come_input=False,

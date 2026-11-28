@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from saas import main
 from saas.errori_operatore import messaggio_validazione
-from saas.schemas import LoginRequest
+from saas.schemas import ArticoloCreate, CategoriaCreate, LoginRequest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +57,20 @@ class MessaggiValidazioneTests(unittest.TestCase):
 
     def test_senza_errori_resta_una_frase_generica(self):
         self.assertEqual(messaggio_validazione([]), "Dati non validi.")
+
+    def test_categoria_id_non_valido_cita_la_categoria(self):
+        testo = messaggio_validazione(_errori(
+            ArticoloCreate, {"nome": "Mezzena", "categoria_id": "Suino"}
+        ))
+
+        self.assertEqual(testo, "Categoria: inserire un numero.")
+        self.assertNotIn("categoria_id", testo)
+
+    def test_nome_categoria_vuoto_resta_in_italiano(self):
+        testo = messaggio_validazione(_errori(CategoriaCreate, {"nome": "   "}))
+
+        self.assertIn("nome della categoria", testo)
+        self.assertNotIn("string", testo.lower())
 
 
 class HandlerValidazioneTests(unittest.TestCase):

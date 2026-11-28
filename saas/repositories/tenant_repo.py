@@ -10,6 +10,10 @@ import mysql.connector
 from core.db import connection
 
 
+class CategoriaCatalogoSconosciuta(Exception):
+    """Il template cita una categoria che non è tra le cinque del catalogo."""
+
+
 def crea_tenant(nome, piano="basic"):
     """Crea un nuovo tenant e restituisce il suo id."""
     with connection() as conn:
@@ -36,9 +40,14 @@ def esegui_onboarding(
     """Crea tenant, dati OSA, admin e catalogo nella stessa transazione.
 
     ``articoli`` è una sequenza di tuple
-    (codice, nome, categoria, unita_misura, utilizzabile_come_input).
-    Non crea lotti né giacenze. In caso di errore non resta un tenant parziale.
+    (codice, nome, nome_categoria, unita_misura, utilizzabile_come_input).
+    Se la sequenza non è vuota inserisce le cinque categorie del catalogo
+    macelleria e collega ogni articolo con ``categoria_id``. Un nome fuori
+    da quell'elenco annulla la transazione. Non crea lotti né giacenze.
+    In caso di errore non resta un tenant parziale.
     """
+    from saas.services.onboarding import CATEGORIE_MACELLERIA
+
     with connection() as conn:
         cursor = conn.cursor()
         try:
@@ -63,23 +72,37 @@ def esegui_onboarding(
                 (tenant_id, email, password_hash),
             )
             utente_id = cursor.lastrowid
-            for codice, nome_articolo, categoria, unita, come_input in articoli:
-                cursor.execute(
-                    "INSERT INTO articoli "
-                    "(tenant_id, codice, nome, categoria, unita_misura, "
-                    "utilizzabile_come_input) "
-                    "VALUES (%s, %s, %s, %s, %s, %s)",
-                    (
-                        tenant_id,
-                        codice,
-                        nome_articolo,
-                        categoria,
-                        unita,
-                        int(come_input),
-                    ),
-                )
+            if articoli:
+                id_per_nome = {}
+                for nome_categoria in CATEGORIE_MACELLERIA:
+                    cursor.execute(
+                        "INSERT INTO categorie (tenant_id, nome) "
+                        "VALUES (%s, %s)",
+                        (tenant_id, nome_categoria),
+                    )
+                    id_per_nome[nome_categoria] = cursor.lastrowid
+                for codice, nome_articolo, categoria, unita, come_input in articoli:
+                    categoria_id = id_per_nome.get(categoria)
+                    if categoria_id is None:
+                        raise CategoriaCatalogoSconosciuta(
+                            f"Categoria '{categoria}' non prevista dal catalogo macelleria."
+                        )
+                    cursor.execute(
+                        "INSERT INTO articoli "
+                        "(tenant_id, codice, nome, categoria_id, unita_misura, "
+                        "utilizzabile_come_input) "
+                        "VALUES (%s, %s, %s, %s, %s, %s)",
+                        (
+                            tenant_id,
+                            codice,
+                            nome_articolo,
+                            categoria_id,
+                            unita,
+                            int(come_input),
+                        ),
+                    )
             conn.commit()
-        except mysql.connector.Error:
+        except (mysql.connector.Error, CategoriaCatalogoSconosciuta):
             conn.rollback()
             raise
     return {

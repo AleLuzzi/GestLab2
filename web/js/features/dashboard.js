@@ -134,11 +134,11 @@ function aggiornaAttenzioneOperativa(lotti, jobError) {
 export async function loadDashboard() {
   $("dashboard-error").textContent = "";
   try {
-    const [dip, reparti, fornitori, merceologie, lotti, jobs, jobError] = await Promise.all([
+    const [dip, reparti, fornitori, categorie, lotti, jobs, jobError] = await Promise.all([
       api("/api/v1/dipendenti"),
       api("/api/v1/reparti"),
       api("/api/v1/fornitori"),
-      api("/api/v1/merceologie"),
+      api("/api/v1/categorie"),
       api("/api/v1/tracciabilita/lotti"),
       api("/api/v1/print-jobs"),
       api("/api/v1/print-jobs?stato=error"),
@@ -146,7 +146,7 @@ export async function loadDashboard() {
     $("stat-dip").textContent = Array.isArray(dip) ? dip.length : 0;
     $("stat-reparti").textContent = Array.isArray(reparti) ? reparti.length : 0;
     $("stat-fornitori").textContent = Array.isArray(fornitori) ? fornitori.length : 0;
-    $("stat-merc").textContent = Array.isArray(merceologie) ? merceologie.length : 0;
+    $("stat-merc").textContent = Array.isArray(categorie) ? categorie.length : 0;
     $("stat-lotti").textContent = Array.isArray(lotti) ? lotti.length : 0;
     $("stat-jobs").textContent = Array.isArray(jobs) ? jobs.length : 0;
     aggiornaAttenzioneOperativa(

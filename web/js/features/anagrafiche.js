@@ -118,13 +118,11 @@ export const loadArticoli = async () => {
   }
 };
 
-export const loadMerceologie = () => renderTable("merc-tbody", "/api/v1/merceologie", (item) => `
-  <td>${esc(item.id)}</td><td>${esc(item.merceologia)}</td><td>${esc(item.reparto_nome ?? "")}</td>
-  <td>${esc(item.flag1_inv ? "Sì" : "No")}</td><td>${esc(item.flag2_taglio ? "Sì" : "No")}</td>
-  <td>${esc(item.flag3_ing_base ? "Sì" : "No")}</td><td class="row-actions">
-    <button class="btn ghost" data-action="edit-merceologia" data-id="${esc(item.id)}">Modifica</button>
-    <button class="btn danger" data-action="delete-merceologia" data-id="${esc(item.id)}">Elimina</button>
-  </td>`, "Nessuna merceologia", 7);
+export const loadCategorie = () => renderTable("merc-tbody", "/api/v1/categorie", (item) => `
+  <td>${esc(item.id)}</td><td>${esc(item.nome)}</td><td class="row-actions">
+    <button class="btn ghost" data-action="edit-categoria" data-id="${esc(item.id)}">Modifica</button>
+    <button class="btn danger" data-action="delete-categoria" data-id="${esc(item.id)}">Elimina</button>
+  </td>`, "Nessuna categoria", 3);
 
 export const loadReparti = () => renderTable("reparti-tbody", "/api/v1/reparti", (item) => `
   <td>${esc(item.id)}</td><td>${esc(item.reparto)}</td><td>${esc(item.flag1_dip ? "Sì" : "No")}</td>
@@ -218,6 +216,18 @@ function salvaDip() {
     } });
 }
 
+function caricaCategorieArticolo(categoriaId = "") {
+  return loadOptions(
+    "articoli-categoria",
+    "/api/v1/categorie",
+    "nome",
+    "",
+    "",
+    "Errore caricamento categorie",
+    categoriaId ?? "",
+  );
+}
+
 async function editArticolo(id) {
   try {
     const item = articoliCache.find((row) => Number(row.id) === id);
@@ -225,7 +235,6 @@ async function editArticolo(id) {
     $("articoli-id").value = item.id;
     $("articoli-nome").value = item.nome;
     $("articoli-codice").value = item.codice ?? "";
-    $("articoli-categoria").value = item.categoria ?? "";
     $("articoli-ean").value = item.ean ?? "";
     $("articoli-prezzo").value = item.prezzo_unitario ?? "";
     $("articoli-unita").value = item.unita_misura;
@@ -233,6 +242,7 @@ async function editArticolo(id) {
     $("articoli-utilizzabile-input").checked = item.utilizzabile_come_input;
     $("articoli-form-title").textContent = `Modifica articolo #${item.id}`;
     $("articoli-error").textContent = "";
+    await caricaCategorieArticolo(item.categoria_id);
     apriDialog("articoli-dialog");
   } catch (error) { $("articoli-error").textContent = error.message; }
 }
@@ -241,7 +251,6 @@ function nuovoArticolo() {
   $("articoli-id").value = "";
   $("articoli-nome").value = "";
   $("articoli-codice").value = "";
-  $("articoli-categoria").value = "";
   $("articoli-ean").value = "";
   $("articoli-prezzo").value = "";
   $("articoli-unita").value = "kg";
@@ -249,7 +258,7 @@ function nuovoArticolo() {
   $("articoli-utilizzabile-input").checked = true;
   $("articoli-form-title").textContent = "Nuovo articolo";
   $("articoli-error").textContent = "";
-  apriDialog("articoli-dialog");
+  caricaCategorieArticolo().then(() => { apriDialog("articoli-dialog"); });
 }
 
 function salvaArticolo() {
@@ -264,7 +273,7 @@ function salvaArticolo() {
     payload: {
       nome: $("articoli-nome").value.trim(),
       codice: $("articoli-codice").value.trim() || null,
-      categoria: $("articoli-categoria").value.trim() || null,
+      categoria_id: $("articoli-categoria").value === "" ? null : Number($("articoli-categoria").value),
       unita_misura: $("articoli-unita").value,
       ean: $("articoli-ean").value.trim() || null,
       prezzo_unitario: $("articoli-prezzo").value || null,
@@ -293,7 +302,7 @@ async function riattivaArticolo(id) {
       body: JSON.stringify({
         nome: item.nome,
         codice: item.codice,
-        categoria: item.categoria,
+        categoria_id: item.categoria_id ?? null,
         unita_misura: item.unita_misura,
         ean: item.ean,
         prezzo_unitario: item.prezzo_unitario,
@@ -307,33 +316,30 @@ async function riattivaArticolo(id) {
   }
 }
 
-async function editMerc(id) {
+async function editCategoria(id) {
   try {
-    const item = (await api("/api/v1/merceologie")).find((row) => row.id === id);
+    const item = (await api("/api/v1/categorie")).find((row) => row.id === id);
     if (!item) return;
     $("merc-id").value = item.id;
-    $("merc-nome").value = item.merceologia;
-    $("merc-form-title").textContent = `Modifica merceologia #${item.id}`;
+    $("merc-nome").value = item.nome;
+    $("merc-form-title").textContent = `Modifica categoria #${item.id}`;
     $("merc-error").textContent = "";
-    await loadOptions("merc-reparto", "/api/v1/reparti", "reparto", "Seleziona reparto", "Nessun reparto disponibile", "Errore caricamento reparti", item.reparto ?? "");
     $("merc-form").style.display = "block";
   } catch (error) { $("merc-error").textContent = error.message; }
 }
 
-function nuovaMerc() {
+function nuovaCategoria() {
   $("merc-id").value = "";
   $("merc-nome").value = "";
-  $("merc-form-title").textContent = "Nuova merceologia";
+  $("merc-form-title").textContent = "Nuova categoria";
   $("merc-error").textContent = "";
-  loadOptions("merc-reparto", "/api/v1/reparti", "reparto", "Seleziona reparto", "Nessun reparto disponibile", "Errore caricamento reparti")
-    .then(() => { $("merc-form").style.display = "block"; });
+  $("merc-form").style.display = "block";
 }
 
-function salvaMerc() {
+function salvaCategoria() {
   const id = $("merc-id").value;
-  const reparto = $("merc-reparto").value;
-  return saveResource({ id, endpoint: "/api/v1/merceologie", formId: "merc-form", errorId: "merc-error", reload: loadMerceologie,
-    payload: { merceologia: $("merc-nome").value, reparto: reparto === "" ? null : Number(reparto) } });
+  return saveResource({ id, endpoint: "/api/v1/categorie", formId: "merc-form", errorId: "merc-error", reload: loadCategorie,
+    payload: { nome: $("merc-nome").value } });
 }
 
 function nuovoReparto() {
@@ -519,8 +525,8 @@ export function initAnagrafiche() {
     "edit-articolo": editArticolo,
     "deactivate-articolo": disattivaArticolo,
     "activate-articolo": riattivaArticolo,
-    "edit-merceologia": editMerc,
-    "delete-merceologia": (id) => deleteResource("/api/v1/merceologie", id, "la merceologia", loadMerceologie),
+    "edit-categoria": editCategoria,
+    "delete-categoria": (id) => deleteResource("/api/v1/categorie", id, "la categoria", loadCategorie),
     "edit-reparto": editReparto,
     "delete-reparto": (id) => deleteResource("/api/v1/reparti", id, "il reparto", loadReparti),
     "edit-fornitore": editFornitore,
@@ -537,7 +543,7 @@ export function initAnagrafiche() {
     () => chiudiDialog("dip-dialog"));
   bindForm("btn-nuovo-articolo", "btn-save-articolo", "btn-cancel-articolo", "articoli-form", nuovoArticolo, salvaArticolo,
     () => chiudiDialog("articoli-dialog"));
-  bindForm("btn-nuovo-merc", "btn-save-merc", "btn-cancel-merc", "merc-form", nuovaMerc, salvaMerc);
+  bindForm("btn-nuovo-merc", "btn-save-merc", "btn-cancel-merc", "merc-form", nuovaCategoria, salvaCategoria);
   bindForm("btn-nuovo-reparto", "btn-save-reparto", "btn-cancel-reparto", "reparti-form", nuovoReparto, salvaReparto);
   bindForm("btn-nuovo-fornitore", "btn-save-fornitore", "btn-cancel-fornitore", "fornitori-form", nuovoFornitore, salvaFornitore,
     () => chiudiDialog("fornitori-dialog"));

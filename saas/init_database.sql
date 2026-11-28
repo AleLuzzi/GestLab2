@@ -207,21 +207,16 @@ CREATE TABLE IF NOT EXISTS `fornitori` (
     REFERENCES `soggetti` (`tenant_id`, `id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE IF NOT EXISTS `merceologie` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `merceologia` varchar(23) DEFAULT NULL,
-  `Id_Reparto` int DEFAULT NULL,
-  `flag1_inv` int DEFAULT NULL,
-  `flag2_taglio` int DEFAULT NULL,
-  `flag3_ing_base` int DEFAULT NULL,
+CREATE TABLE IF NOT EXISTS `categorie` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
   `tenant_id` bigint NOT NULL,
-  PRIMARY KEY (`Id`),
-  KEY `idx_merceologie_tenant` (`tenant_id`),
-  KEY `idx_merceologie_reparto` (`tenant_id`, `Id_Reparto`),
-  CONSTRAINT `fk_merceologie_tenant` FOREIGN KEY (`tenant_id`)
-    REFERENCES `tenant` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_merceologie_reparto` FOREIGN KEY (`tenant_id`, `Id_Reparto`)
-    REFERENCES `reparti` (`tenant_id`, `ID`) ON DELETE RESTRICT
+  `nome` varchar(80) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_categorie_tenant_id` (`tenant_id`, `id`),
+  UNIQUE KEY `uq_categorie_tenant_nome` (`tenant_id`, `nome`),
+  KEY `idx_categorie_tenant_nome` (`tenant_id`, `nome`),
+  CONSTRAINT `fk_categorie_tenant` FOREIGN KEY (`tenant_id`)
+    REFERENCES `tenant` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `articoli` (
@@ -229,7 +224,7 @@ CREATE TABLE IF NOT EXISTS `articoli` (
   `tenant_id` bigint NOT NULL,
   `codice` varchar(60) DEFAULT NULL,
   `nome` varchar(120) NOT NULL,
-  `categoria` varchar(80) DEFAULT NULL,
+  `categoria_id` bigint DEFAULT NULL,
   `unita_misura` varchar(8) NOT NULL DEFAULT 'kg',
   `ean` varchar(32) DEFAULT NULL,
   `prezzo_unitario` decimal(12,2) DEFAULT NULL,
@@ -241,8 +236,11 @@ CREATE TABLE IF NOT EXISTS `articoli` (
   UNIQUE KEY `uq_articoli_tenant_codice` (`tenant_id`, `codice`),
   UNIQUE KEY `uq_articoli_tenant_ean` (`tenant_id`, `ean`),
   KEY `idx_articoli_tenant_nome` (`tenant_id`, `nome`),
+  KEY `idx_articoli_categoria` (`tenant_id`, `categoria_id`),
   CONSTRAINT `fk_articoli_tenant` FOREIGN KEY (`tenant_id`)
-    REFERENCES `tenant` (`id`) ON DELETE CASCADE
+    REFERENCES `tenant` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_articoli_categoria` FOREIGN KEY (`tenant_id`, `categoria_id`)
+    REFERENCES `categorie` (`tenant_id`, `id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `ricette` (

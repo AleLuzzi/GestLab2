@@ -1,8 +1,10 @@
 """Onboarding interno: tenant, dati OSA, primo admin e catalogo."""
 
+import re
 import unittest
 from contextlib import contextmanager, redirect_stdout
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 import mysql.connector
@@ -10,9 +12,16 @@ from pydantic import ValidationError
 
 from saas import onboarding as onboarding_cli
 from saas.repositories import tenant_repo
+from saas.repositories.tenant_repo import CategoriaCatalogoSconosciuta
 from saas.schemas import OnboardingRichiesta
 from saas.services import onboarding
-from saas.services.onboarding import TEMPLATE_MACELLERIA, OnboardingError
+from saas.services.onboarding import (
+    CATEGORIE_MACELLERIA,
+    TEMPLATE_MACELLERIA,
+    OnboardingError,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _richiesta(**sovrascritture):
@@ -59,6 +68,23 @@ class FakeConnection:
 
     def rollback(self):
         self.rollbacks += 1
+
+
+class CategorieMacelleriaTests(unittest.TestCase):
+    def test_elenco_ordinato_come_pulsanti_ingresso(self):
+        self.assertEqual(
+            CATEGORIE_MACELLERIA,
+            ("Bovino", "Vitello", "Suino", "Condimento", "Preparato"),
+        )
+        sorgente = (
+            ROOT / "web" / "js" / "features" / "ingresso-merce.js"
+        ).read_text(encoding="utf-8")
+        blocco = sorgente.split("const ORDINE_CATEGORIE_INGRESSO = [", 1)[1]
+        blocco = blocco.split("];", 1)[0]
+        nomi = tuple(re.findall(r'"([^"]+)"', blocco))
+        self.assertEqual(nomi, CATEGORIE_MACELLERIA)
+        usate = {categoria for _, _, categoria, _, _ in TEMPLATE_MACELLERIA}
+        self.assertEqual(usate, set(CATEGORIE_MACELLERIA))
 
 
 class OnboardingRepositoryTests(unittest.TestCase):
@@ -108,12 +134,25 @@ class OnboardingRepositoryTests(unittest.TestCase):
             utente_params,
             (1, "admin@rossi.example", "hash"),
         )
-        self.assertNotIn("articoli", " ".join(sql for sql, _ in cursor.statements))
+        sql_eseguite = " ".join(sql for sql, _ in cursor.statements)
+        self.assertNotIn("INSERT INTO articoli", sql_eseguite)
+        self.assertNotIn("INSERT INTO categorie", sql_eseguite)
         self.assertEqual(conn.commits, 1)
         self.assertEqual(conn.rollbacks, 0)
 
     def test_butcher_template_inserts_articles_without_lots(self):
         esito, cursor, conn = self._esegui(TEMPLATE_MACELLERIA)
+
+        prossimo_id = 0
+        id_per_nome = {}
+        nomi_inseriti = []
+        for sql, params in cursor.statements:
+            if sql.lstrip().upper().startswith("INSERT"):
+                prossimo_id += 1
+            if "INSERT INTO categorie" in sql:
+                nomi_inseriti.append(params[1])
+                id_per_nome[params[1]] = prossimo_id
+        self.assertEqual(tuple(nomi_inseriti), CATEGORIE_MACELLERIA)
 
         articoli = [
             params
@@ -121,16 +160,30 @@ class OnboardingRepositoryTests(unittest.TestCase):
             if "INSERT INTO articoli" in sql
         ]
         self.assertEqual(len(articoli), len(TEMPLATE_MACELLERIA))
-        self.assertEqual(
-            [params[1:] for params in articoli],
-            [
-                (codice, nome, categoria, unita, int(come_input))
-                for codice, nome, categoria, unita, come_input in TEMPLATE_MACELLERIA
-            ],
-        )
+        per_codice = {}
+        for params, (codice, nome, categoria, unita, come_input) in zip(
+            articoli, TEMPLATE_MACELLERIA
+        ):
+            self.assertEqual(
+                params,
+                (
+                    params[0],
+                    codice,
+                    nome,
+                    id_per_nome[categoria],
+                    unita,
+                    int(come_input),
+                ),
+            )
+            per_codice[codice] = params[3]
+        self.assertEqual(per_codice["SUI-MEZZENA"], id_per_nome["Suino"])
+        self.assertEqual(per_codice["BOV-MEZZENA"], id_per_nome["Bovino"])
+        self.assertEqual(per_codice["VIT-MEZZENA"], id_per_nome["Vitello"])
+        self.assertEqual(per_codice["COND-SALE"], id_per_nome["Condimento"])
+        self.assertEqual(per_codice["PREP-SALSICCIA"], id_per_nome["Preparato"])
         self.assertEqual(
             articoli[-3][1:],
-            ("PREP-SALSICCIA", "Salsicce fresche", "Preparato", "kg", 0),
+            ("PREP-SALSICCIA", "Salsicce fresche", id_per_nome["Preparato"], "kg", 0),
         )
         self.assertNotIn("INSERT INTO lotti", " ".join(sql for sql, _ in cursor.statements))
         self.assertEqual(esito["articoli"], len(TEMPLATE_MACELLERIA))
@@ -166,6 +219,41 @@ class OnboardingRepositoryTests(unittest.TestCase):
         self.assertEqual(conn.rollbacks, 1)
         self.assertIn("INSERT INTO tenant", cursor.statements[0][0])
         self.assertIn("INSERT INTO utenti", cursor.statements[1][0])
+
+    def test_categoria_fuori_elenco_annulla_la_transazione(self):
+        cursor = FakeCursor()
+        conn = FakeConnection(cursor)
+
+        @contextmanager
+        def fake_connection():
+            yield conn
+
+        with patch.object(tenant_repo, "connection", fake_connection):
+            with self.assertRaises(CategoriaCatalogoSconosciuta):
+                tenant_repo.esegui_onboarding(
+                    "Macelleria Rossi",
+                    "basic",
+                    "Rossi Carni Srl",
+                    "Via Roma 1",
+                    "Laboratorio Rossi",
+                    "12345678901",
+                    "admin@rossi.example",
+                    "hash",
+                    (("X-1", "Pesce spada", "Pesce", "kg", True),),
+                )
+
+        self.assertEqual(conn.commits, 0)
+        self.assertEqual(conn.rollbacks, 1)
+        nomi = [
+            params[1]
+            for sql, params in cursor.statements
+            if "INSERT INTO categorie" in sql
+        ]
+        self.assertEqual(tuple(nomi), CATEGORIE_MACELLERIA)
+        self.assertNotIn(
+            "INSERT INTO articoli",
+            " ".join(sql for sql, _ in cursor.statements),
+        )
 
 
 class OnboardingServiceTests(unittest.TestCase):

@@ -80,11 +80,15 @@
             </button>
             <button id="btn-configurazioni" class="landing-action primary" type="button">
               <span class="action-title">Configurazioni</span>
-              <span class="action-subtitle">Dipendenti, reparti, merceologie, articoli, clienti, fornitori e progressivi</span>
+              <span class="action-subtitle">Dipendenti, reparti, categorie, articoli, clienti, fornitori e progressivi</span>
             </button>
             <button class="landing-action" data-view="tracciabilita" type="button">
               <span class="action-title">Tracciabilità</span>
               <span class="action-subtitle">Consulta la tracciabilità di lotti e lavorazioni</span>
+            </button>
+            <button class="landing-action" data-view="vendite" type="button">
+              <span class="action-title">Vendite</span>
+              <span class="action-subtitle">DDT e ricevute non fiscali dai lotti disponibili</span>
             </button>
           </div>
         </div>
@@ -105,9 +109,9 @@
             <span class="config-icon">🏷️</span>
             <span class="config-name">Reparti</span>
           </button>
-          <button class="config-card" data-view="merceologie" type="button">
+          <button class="config-card" data-view="categorie" type="button">
             <span class="config-icon">📦</span>
-            <span class="config-name">Merceologie</span>
+            <span class="config-name">Categorie</span>
           </button>
           <button class="config-card" data-view="articoli" type="button">
             <span class="config-icon">🧾</span>
@@ -236,7 +240,7 @@
           <div class="stat-card"><h3>Dipendenti</h3><p id="stat-dip" class="stat">—</p></div>
           <div class="stat-card"><h3>Reparti</h3><p id="stat-reparti" class="stat">—</p></div>
           <div class="stat-card"><h3>Fornitori</h3><p id="stat-fornitori" class="stat">—</p></div>
-          <div class="stat-card"><h3>Merceologie</h3><p id="stat-merc" class="stat">—</p></div>
+          <div class="stat-card"><h3>Categorie</h3><p id="stat-merc" class="stat">—</p></div>
           <div class="stat-card"><h3>Lotti in tracciabilità</h3><p id="stat-lotti" class="stat">—</p></div>
           <div class="stat-card"><h3>Job di stampa</h3><p id="stat-jobs" class="stat">—</p></div>
         </div>
@@ -499,7 +503,11 @@
             <input type="hidden" id="articoli-id" />
             <label>Nome <input type="text" id="articoli-nome" maxlength="120" required /></label>
             <label>Codice <input type="text" id="articoli-codice" maxlength="60" /></label>
-            <label>Categoria <input type="text" id="articoli-categoria" maxlength="80" /></label>
+            <label>Categoria
+              <select id="articoli-categoria">
+                <option value=""></option>
+              </select>
+            </label>
             <label>EAN / codice a barre <input type="text" id="articoli-ean" maxlength="32" /></label>
             <label>Prezzo unitario <input type="number" id="articoli-prezzo" min="0" step="0.01" /></label>
             <label>Unità di misura
@@ -524,32 +532,26 @@
         </table>
       </section>
 
-      <!-- Merceologie -->
-      <section id="view-merceologie" class="panel">
+      <!-- Categorie -->
+      <section id="view-categorie" class="panel">
         <div class="panel-head">
-          <h2>Merceologie</h2>
+          <h2>Categorie</h2>
           <div class="row">
-            <button id="btn-back-merceologie" class="btn ghost" type="button">Torna a Configurazioni</button>
-            <button id="btn-nuovo-merc" class="btn primary">Nuova merceologia</button>
+            <button id="btn-back-categorie" class="btn ghost" type="button">Torna a Configurazioni</button>
+            <button id="btn-nuovo-merc" class="btn primary" type="button">Nuova categoria</button>
           </div>
         </div>
         <table class="table">
-          <thead><tr><th>ID</th><th>Nome</th><th>Reparto</th><th>Abilitato Inventario</th><th>Abilitato Taglio</th><th>Abilitato Ingrediente Base</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>ID</th><th>Nome</th><th>Azioni</th></tr></thead>
           <tbody id="merc-tbody"></tbody>
         </table>
         <div id="merc-form" class="form-card" style="display:none">
-          <h3 id="merc-form-title">Nuova merceologia</h3>
+          <h3 id="merc-form-title">Nuova categoria</h3>
           <input type="hidden" id="merc-id" />
-          <label>Nome <input type="text" id="merc-nome" required /></label>
-          <label>Reparto
-            <select id="merc-reparto"></select>
-          </label>
-          <label><input type="checkbox" id="merc-flag1" /> Abilitato per Inventario</label>
-          <label><input type="checkbox" id="merc-flag2" /> Abilitato per Taglio</label>
-          <label><input type="checkbox" id="merc-flag3" /> Abilitato per Ingrediente Base</label>
+          <label>Nome <input type="text" id="merc-nome" required maxlength="80" /></label>
           <div class="row">
-            <button id="btn-save-merc" class="btn primary">Salva</button>
-            <button id="btn-cancel-merc" class="btn ghost">Annulla</button>
+            <button id="btn-save-merc" class="btn primary" type="button">Salva</button>
+            <button id="btn-cancel-merc" class="btn ghost" type="button">Annulla</button>
           </div>
           <div id="merc-error" class="error"></div>
         </div>
@@ -1117,6 +1119,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261128-8"></script>
+<script type="module" src="/static/js/app.js?v=20261128-10"></script>
 </body>
 </html>

@@ -1858,6 +1858,44 @@ def _fornitore_ingresso_collaudo(tenant_id: int) -> dict:
 
 
 class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
+    def test_tenant_macelleria_cinque_codici_con_categoria_e_cinque_categorie(self):
+        """Checklist categorie §2: i cinque codici hanno la categoria attesa e il tenant ne ha cinque."""
+        if not os.environ.get("GESTLAB_COLLAUDO_LIVE"):
+            self.skipTest("Impostare GESTLAB_COLLAUDO_LIVE=1 su DB sacrificabile")
+
+        from core.db import connection
+
+        email = f"checklist.catalogo.disegno.{uuid.uuid4().hex[:12]}@example.com"
+        tenant_id = _crea_tenant_macelleria_collaudo(
+            "Checklist cinque categorie",
+            email,
+        )
+        attesi = (
+            ("SUI-MEZZENA", "Suino"),
+            ("BOV-MEZZENA", "Bovino"),
+            ("VIT-MEZZENA", "Vitello"),
+            ("COND-SALE", "Condimento"),
+            ("PREP-SALSICCIA", "Preparato"),
+        )
+        with connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT a.codice, c.nome "
+                "FROM articoli a "
+                "JOIN categorie c "
+                "ON c.tenant_id = a.tenant_id AND c.id = a.categoria_id "
+                "WHERE a.tenant_id = %s AND a.codice IN (%s, %s, %s, %s, %s)",
+                (tenant_id, *(codice for codice, _ in attesi)),
+            )
+            trovati = {codice: nome for codice, nome in cursor.fetchall()}
+            cursor.execute(
+                "SELECT COUNT(*) FROM categorie WHERE tenant_id = %s",
+                (tenant_id,),
+            )
+            numero_categorie = cursor.fetchone()[0]
+        self.assertEqual(trovati, dict(attesi))
+        self.assertEqual(numero_categorie, 5)
+
     def test_tenant_macelleria_nuovo_ingresso_lonza_crea_lotto_su_articolo(self):
         """Checklist §4: conferma ingresso crea il lotto sull'articolo Lonza di suino."""
         if not os.environ.get("GESTLAB_COLLAUDO_LIVE"):

@@ -3,10 +3,12 @@ from contextlib import contextmanager
 from decimal import Decimal
 from unittest.mock import patch
 
+from pydantic import ValidationError
+
 from core.repositories import prodotti as prodotti_repo
 from saas.main import menu
 from saas.repositories import tracciabilita_repo
-from saas.schemas import ArticoloCreate, ArticoloUpdate
+from saas.schemas import ArticoloCreate, ArticoloOut, ArticoloUpdate, ListinoArticoloOut
 
 
 class FakeCursor:
@@ -98,6 +100,54 @@ class CatalogoArticoliTests(unittest.TestCase):
 
         self.assertEqual(create.prezzo_unitario, Decimal("12.50"))
         self.assertEqual(update.prezzo_unitario, Decimal("12.50"))
+        self.assertIsNone(create.categoria_id)
+        self.assertIsNone(update.categoria_id)
+
+    def test_article_schemas_accept_category_id_and_keep_name_on_output(self):
+        create = ArticoloCreate(nome="Salsiccia", categoria_id=4)
+        update = ArticoloUpdate(nome="Salsiccia", unita_misura="kg", categoria_id=None)
+        self.assertEqual(create.categoria_id, 4)
+        self.assertIsNone(update.categoria_id)
+        self.assertNotIn("categoria", ArticoloCreate.model_fields)
+        self.assertNotIn("categoria", ArticoloUpdate.model_fields)
+
+        articolo = ArticoloOut(
+            id=1,
+            nome="Salsiccia",
+            categoria="Suino",
+            categoria_id=4,
+            unita_misura="kg",
+            attivo=True,
+            utilizzabile_come_input=True,
+        )
+        senza_categoria = ArticoloOut(
+            id=2,
+            nome="Sale",
+            unita_misura="kg",
+            attivo=True,
+            utilizzabile_come_input=True,
+        )
+        listino = ListinoArticoloOut(
+            id=1,
+            nome="Salsiccia",
+            categoria="Suino",
+            categoria_id=4,
+            unita_misura="kg",
+            quantita_disponibile="1.000",
+            lotti_disponibili=1,
+            disponibile=True,
+        )
+        self.assertEqual(articolo.categoria, "Suino")
+        self.assertEqual(articolo.categoria_id, 4)
+        self.assertIsNone(senza_categoria.categoria)
+        self.assertIsNone(senza_categoria.categoria_id)
+        self.assertEqual(listino.categoria, "Suino")
+        self.assertEqual(listino.categoria_id, 4)
+
+        with self.assertRaises(ValidationError):
+            ArticoloCreate(nome="Salsiccia", categoria_id=0)
+        with self.assertRaises(ValidationError):
+            ArticoloUpdate(nome="Salsiccia", unita_misura="kg", categoria_id="Suino")
 
     def test_article_schema_rejects_negative_price(self):
         with self.assertRaises(ValueError):
@@ -120,7 +170,7 @@ class CatalogoArticoliTests(unittest.TestCase):
                 12,
                 "SAL01",
                 "Salsiccia",
-                "Preparati",
+                4,
                 "kg",
                 True,
                 ean=None,
@@ -129,7 +179,11 @@ class CatalogoArticoliTests(unittest.TestCase):
                 prezzo_impostato=False,
             )
 
-        update_query, update_params = cursor.statements[0]
+        update_query, update_params = next(
+            item for item in cursor.statements if item[0].startswith("UPDATE articoli")
+        )
+        self.assertIn("categoria_id = %s", update_query)
+        self.assertEqual(update_params[2], 4)
         self.assertIn("ean = CASE WHEN %s THEN %s ELSE ean END", update_query)
         self.assertIn(
             "prezzo_unitario = CASE WHEN %s THEN %s ELSE prezzo_unitario END",
@@ -162,6 +216,12 @@ class ListinoOperativoTests(unittest.TestCase):
         )
 
         self.assertIn("FROM articoli a LEFT JOIN lotti l", cursor.query)
+        self.assertIn("LEFT JOIN categorie c", cursor.query)
+        self.assertIn(
+            "ON c.tenant_id = a.tenant_id AND c.id = a.categoria_id",
+            cursor.query,
+        )
+        self.assertIn("ORDER BY COALESCE(c.nome, ''), a.nome, a.id", cursor.query)
         self.assertNotIn("articoli_bilancia", cursor.query)
         self.assertIn("a.attivo = 1", cursor.query)
         self.assertIn("l.attivo = 1", cursor.query)

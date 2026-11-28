@@ -35,6 +35,7 @@ _CAMPI = {
     "ean": "Codice EAN",
     "codice": "Codice",
     "categoria": "Categoria",
+    "categoria_id": "Categoria",
     "ragione_sociale": "Ragione sociale",
     "partita_iva": "Partita IVA",
     "indirizzo": "Indirizzo",
