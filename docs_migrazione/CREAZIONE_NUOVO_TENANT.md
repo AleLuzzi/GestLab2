@@ -22,13 +22,15 @@ Servono il progetto aggiornato, l'ambiente virtuale e le variabili d'ambiente de
 | Password del primo admin | Almeno 10 caratteri, una lettera e un numero |
 | Catalogo | `vuoto` oppure `macelleria` |
 
-`macelleria` crea le cinque categorie Bovino, Vitello, Suino, Condimento e Preparato, e inserisce 61 articoli di anagrafica già collegati a quelle categorie. Gli articoli sono in kg, senza prezzi, EAN, lotti né giacenze. I tagli sono utilizzabili come input di lavorazione. Il sale, in Condimento, è utilizzabile come input; i tre preparati no.
+`macelleria` crea le sei categorie Bovino, Vitello, Suino, Agnello, Condimento e Preparato, e inserisce 70 articoli di anagrafica già collegati a quelle categorie. Gli articoli sono in kg, senza prezzi, EAN, lotti né giacenze. I tagli sono utilizzabili come input di lavorazione. Il sale, in Condimento, è utilizzabile come input; i tre preparati no.
 
 Bovino (28): Mezzena bovina, Collo bovino, Reale bovino, Sottospalla bovina, Fesone di spalla bovino, Cappello del prete bovino, Girello di spalla bovino, Copertina di sotto bovina, Brione bovino, Petto bovino, Fiocco bovino, Biancostato bovino, Pancia bovina, Scalfo bovino, Geretto anteriore bovino, Costata bovina, Controfiletto bovino, Filetto bovino, Scamone bovino, Fianchetto bovino, Noce bovina, Fesa bovina, Sottofesa bovina, Codone bovino, Girello bovino, Pesce bovino, Geretto posteriore bovino, Coda bovina.
 
 Vitello (16): Mezzena di vitello, Garretto posteriore di vitello, Pesce di vitello, Fesa di vitello, Scamone di vitello, Noce di vitello, Sottofesa di vitello, Girello di vitello, Lombo di vitello, Carrè di vitello, Coppa di vitello, Pancia di vitello, Petto di vitello, Collo di vitello, Spalla di vitello, Garretto anteriore di vitello.
 
 Suino (13): Mezzena di suino, Coppa di suino, Lonza di suino, Filetto di suino, Costine di suino, Spalla di suino, Pancetta di suino, Guanciale di suino, Lardo di suino, Coscia di suino, Stinco di suino, Piedino di suino, Coda di suino.
+
+Agnello (9): Agnello intero, Mezzena di agnello, Collo di agnello, Spalla di agnello, Petto di agnello, Carrè di agnello, Sella di agnello, Cosciotto di agnello, Stinco di agnello. In ingresso merce il profilo mostra i sette tagli; Agnello intero e Mezzena di agnello sono pulsanti accanto al disegno.
 
 Condimento (1): Sale.
 
@@ -50,7 +52,7 @@ La password non va messa nel comando: il programma la chiede due volte e non la 
 Laboratorio creato. Tenant ID: 12
 Admin ID: 20
 Email: admin@rossi.example
-Catalogo: macelleria (61 articoli)
+Catalogo: macelleria (70 articoli)
 ```
 
 Se un passaggio fallisce, non resta un tenant parziale. Gli errori più comuni sono:

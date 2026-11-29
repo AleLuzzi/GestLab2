@@ -11,7 +11,7 @@ from core.db import connection
 
 
 class CategoriaCatalogoSconosciuta(Exception):
-    """Il template cita una categoria che non è tra le cinque del catalogo."""
+    """Il template cita una categoria che non è nel catalogo macelleria."""
 
 
 def crea_tenant(nome, piano="basic"):
@@ -41,9 +41,9 @@ def esegui_onboarding(
 
     ``articoli`` è una sequenza di tuple
     (codice, nome, nome_categoria, unita_misura, utilizzabile_come_input).
-    Se la sequenza non è vuota inserisce le cinque categorie del catalogo
-    macelleria e collega ogni articolo con ``categoria_id``. Un nome fuori
-    da quell'elenco annulla la transazione. Non crea lotti né giacenze.
+    Se la sequenza non è vuota inserisce le categorie del catalogo macelleria
+    e collega ogni articolo con ``categoria_id``. Un nome fuori da quell'elenco
+    annulla la transazione. Non crea lotti né giacenze.
     In caso di errore non resta un tenant parziale.
     """
     from saas.services.onboarding import CATEGORIE_MACELLERIA

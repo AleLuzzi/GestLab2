@@ -6,7 +6,7 @@ import {
   categoriaUsaProfiloDisegno,
   quartoBovinoPerCodice,
   renderArticoliConDisegno,
-} from "./ingresso-articoli-disegno.js";
+} from "./ingresso-articoli-disegno.js?v=20261129-4";
 
 let fornitori = [];
 let articoli = [];
@@ -22,6 +22,7 @@ const ORDINE_CATEGORIE_INGRESSO = [
   "Bovino",
   "Vitello",
   "Suino",
+  "Agnello",
   "Condimento",
   "Preparato",
 ];

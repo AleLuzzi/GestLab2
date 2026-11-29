@@ -54,6 +54,7 @@ MIGRATION_ORDER = (
     "20261114_audit_log.sql",
     "20261114_tenant_not_null.sql",
     "20261128_categorie_articoli.sql",
+    "20261129_catalogo_agnello.sql",
 )
 
 
@@ -650,6 +651,12 @@ def _migrazione_gia_applicata(cursor, migrazione):
             and "IDX_CATEGORIE_TENANT_NOME" in schema_categorie
             and "FK_CATEGORIE_TENANT" in schema_categorie
         )
+
+    if migrazione == "20261129_catalogo_agnello.sql":
+        # Dati, non schema: su un database già esistente va eseguita.
+        # Gli INSERT sono idempotenti. Un database nuovo la registra
+        # senza eseguirla, perché il catalogo nasce dall'onboarding.
+        return False
 
     raise ValueError(f"Migrazione non registrata: {migrazione}")
 

@@ -83,14 +83,14 @@ La data è quella di oggi e non si modifica. Scegli il fornitore e scrivi il
 ### 3.2 Articoli
 
 1. Scegli la **categoria**, poi il taglio:
-   - **Bovino**, **Vitello** e **Suino**: sul profilo dell’animale tocca la zona
-     del taglio che stai ricevendo. Un secondo tocco sulla stessa zona la
-     deseleziona.
+   - **Bovino**, **Vitello**, **Suino** e **Agnello**: sul profilo dell’animale
+     tocca la zona del taglio che stai ricevendo. Un secondo tocco sulla stessa
+     zona la deseleziona.
    - **Bovino**: con **Quarto anteriore** e **Quarto posteriore** vedi un solo
      profilo alla volta.
    - Accanto al profilo trovi i pulsanti per tagli fuori dal disegno: mezzena
-     (bovino, vitello e suino), filetto (bovino e suino), lardo (solo suino).
-     Sul vitello resta solo la mezzena.
+     (bovino, vitello, suino e agnello), filetto (bovino e suino), lardo (solo
+     suino), agnello intero. Sul vitello resta solo la mezzena.
    - **Condimento** e **Preparato**: elenco a pulsanti con il nome dell’articolo,
      senza disegno (per esempio Sale, Salsicce fresche).
    - Un articolo disattivato in Configurazioni non si seleziona: la zona o il

@@ -1,4 +1,4 @@
-/** Ingresso merce: profilo macelleria al posto della griglia articoli (Bovino, Vitello, Suino). */
+/** Ingresso merce: profilo macelleria al posto della griglia articoli (Bovino, Vitello, Suino, Agnello). */
 
 import {
   creaProfiloBovinoAnteriore,
@@ -6,17 +6,19 @@ import {
   ZONE_BOVINO_ANTERIORE,
   ZONE_BOVINO_POSTERIORE,
 } from "../catalogo-disegno/profilo-bovino.js";
+import { creaProfiloAgnello } from "../catalogo-disegno/profilo-agnello.js?v=20261129-4";
 import { creaProfiloSuino } from "../catalogo-disegno/profilo-suino.js";
 import { creaProfiloVitello } from "../catalogo-disegno/profilo-vitello.js";
 import { collegaAttivazioneZona } from "../catalogo-disegno/profilo-interazione.js";
 
-export const CATEGORIE_CON_PROFILO = ["Bovino", "Vitello", "Suino"];
+export const CATEGORIE_CON_PROFILO = ["Bovino", "Vitello", "Suino", "Agnello"];
 
-/** Codici «Pulsante» nella checklist, per specie (ordine mostrato accanto al disegno). */
+/** Codici «Pulsante» accanto al disegno, per specie. */
 export const CODICI_FUORI_PROFILO = {
   Bovino: ["BOV-MEZZENA", "BOV-FILETTO"],
   Suino: ["SUI-MEZZENA", "SUI-FILETTO", "SUI-LARDO"],
   Vitello: ["VIT-MEZZENA"],
+  Agnello: ["AGN-INTERO", "AGN-MEZZENA"],
 };
 
 const CODICI_QUARTO_ANTERIORE = new Set(ZONE_BOVINO_ANTERIORE.map((zona) => zona.codice));
@@ -97,6 +99,9 @@ function creaSvgProfilo(categoria, quartoBovino) {
   }
   if (categoria === "Vitello") {
     return creaProfiloVitello();
+  }
+  if (categoria === "Agnello") {
+    return creaProfiloAgnello();
   }
   if (categoria === "Bovino") {
     return quartoBovino === "posteriore"

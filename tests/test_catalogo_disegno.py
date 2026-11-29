@@ -206,6 +206,89 @@ if (feedback.textContent !== atteso) process.exit(17);
         self.assertNotIn("VIT-MEZZENA", trovati)
         self.assertEqual(trovati, list(ZONE_VITELLO_ATTESE))
 
+    def test_profilo_agnello_ha_sette_zone_senza_intero_ne_mezzena(self):
+        modulo = ROOT / "web" / "js" / "catalogo-disegno" / "profilo-agnello.js"
+        sorgente = modulo.read_text(encoding="utf-8")
+        attese = (
+            "AGN-COLLO",
+            "AGN-SPALLA",
+            "AGN-PETTO",
+            "AGN-CARRE",
+            "AGN-SELLA",
+            "AGN-COSCIOTTO",
+            "AGN-STINCO",
+        )
+
+        self.assertIn("export function creaProfiloAgnello", sorgente)
+        self.assertIn("zona-util.js", sorgente)
+        for codice in attese:
+            self.assertIn(f'codice: "{codice}"', sorgente, codice)
+
+        trovati = re.findall(r'codice: "(AGN-[^"]+)"', sorgente)
+        self.assertNotIn("AGN-INTERO", trovati)
+        self.assertNotIn("AGN-MEZZENA", trovati)
+        self.assertEqual(trovati, list(attese))
+
+    def test_crea_profilo_agnello_in_dom(self):
+        nodo = shutil.which("node")
+        if nodo is None:
+            self.skipTest("Node non disponibile per il profilo agnello")
+
+        modulo = (ROOT / "web" / "js" / "catalogo-disegno" / "profilo-agnello.js").as_uri()
+        script = f"""
+import {{ JSDOM }} from "jsdom";
+import {{ creaProfiloAgnello, ZONE_AGNELLO }} from "{modulo}";
+
+const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
+globalThis.document = dom.window.document;
+
+const svg = creaProfiloAgnello();
+if (svg.localName !== "svg") process.exit(1);
+if (!svg.classList.contains("profilo-agnello")) process.exit(2);
+
+const codici = [...svg.querySelectorAll("[data-codice]")].map((el) => el.getAttribute("data-codice"));
+const attesi = ZONE_AGNELLO.map((z) => z.codice);
+if (codici.length !== 7) process.exit(3);
+if (JSON.stringify(codici) !== JSON.stringify(attesi)) process.exit(4);
+
+const DITO_MIN = 40;
+function bboxPath(d) {{
+  const nums = d.match(/-?\\d+(?:\\.\\d+)?/g).map(Number);
+  const xs = []; const ys = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {{ xs.push(nums[i]); ys.push(nums[i + 1]); }}
+  return {{ w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }};
+}}
+for (const gruppo of svg.querySelectorAll(".profilo-zona")) {{
+  const titolo = gruppo.querySelector("title");
+  const nomeAtteso = gruppo.getAttribute("data-nome");
+  if (!titolo || titolo.textContent !== nomeAtteso) process.exit(5);
+  const etichetta = gruppo.querySelector(".profilo-zona-etichetta");
+  const etichettaAttesa = nomeAtteso.replace(/ di agnello$/i, "");
+  if (!etichetta || etichetta.textContent !== etichettaAttesa) process.exit(6);
+  const hit = gruppo.querySelector(".profilo-zona-hit");
+  const forma = gruppo.querySelector(".profilo-zona-forma");
+  if (!hit || !forma) process.exit(7);
+  if (hit.getAttribute("aria-label") !== nomeAtteso) process.exit(8);
+  if (hit.getAttribute("d") === forma.getAttribute("d")) process.exit(9);
+  const {{ w, h }} = bboxPath(hit.getAttribute("d"));
+  if (w < DITO_MIN || h < DITO_MIN) process.exit(10);
+}}
+"""
+        risultato = subprocess.run(
+            [nodo, "--input-type=module", "-e", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if risultato.returncode != 0 and "Cannot find package 'jsdom'" in (risultato.stderr or ""):
+            self.skipTest("jsdom non installato: verifica statica del sorgente sufficiente")
+        self.assertEqual(
+            risultato.returncode,
+            0,
+            risultato.stderr or risultato.stdout,
+        )
+
     def test_profilo_bovino_ha_quarti_separati_senza_mezzena_ni_filetto(self):
         modulo = ROOT / "web" / "js" / "catalogo-disegno" / "profilo-bovino.js"
         sorgente = modulo.read_text(encoding="utf-8")
@@ -287,7 +370,10 @@ for (const hit of svg.querySelectorAll(".profilo-zona-hit")) {{
         self.assertIn("categoriaUsaProfiloDisegno", ingresso)
         self.assertIn("renderArticoliConDisegno", ingresso)
         self.assertIn("ingresso-articoli-disegno.js", ingresso)
-        self.assertIn('CATEGORIE_CON_PROFILO = ["Bovino", "Vitello", "Suino"]', modulo)
+        self.assertIn('CATEGORIE_CON_PROFILO = ["Bovino", "Vitello", "Suino", "Agnello"]', modulo)
+        self.assertIn("AGN-INTERO", modulo)
+        self.assertIn("AGN-MEZZENA", modulo)
+        self.assertIn("creaProfiloAgnello", modulo)
         self.assertIn("export const CODICI_FUORI_PROFILO", modulo)
         self.assertIn("SUI-MEZZENA", modulo)
         self.assertIn("SUI-LARDO", modulo)
@@ -422,7 +508,7 @@ import {{ categoriaUsaProfiloDisegno }} from "{modulo_uri}";
 for (const c of ["Condimento", "Preparato", "Senza categoria", "Altro"]) {{
   if (categoriaUsaProfiloDisegno(c)) process.exit(1);
 }}
-for (const c of ["Bovino", "Vitello", "Suino"]) {{
+for (const c of ["Bovino", "Vitello", "Suino", "Agnello"]) {{
   if (!categoriaUsaProfiloDisegno(c)) process.exit(2);
 }}
 
@@ -1859,7 +1945,7 @@ def _fornitore_ingresso_collaudo(tenant_id: int) -> dict:
 
 class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
     def test_tenant_macelleria_cinque_codici_con_categoria_e_cinque_categorie(self):
-        """Checklist categorie §2: i cinque codici hanno la categoria attesa e il tenant ne ha cinque."""
+        """Checklist categorie §2: i codici campione hanno la categoria attesa e il tenant ne ha sei."""
         if not os.environ.get("GESTLAB_COLLAUDO_LIVE"):
             self.skipTest("Impostare GESTLAB_COLLAUDO_LIVE=1 su DB sacrificabile")
 
@@ -1867,7 +1953,7 @@ class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
 
         email = f"checklist.catalogo.disegno.{uuid.uuid4().hex[:12]}@example.com"
         tenant_id = _crea_tenant_macelleria_collaudo(
-            "Checklist cinque categorie",
+            "Checklist sei categorie",
             email,
         )
         attesi = (
@@ -1876,6 +1962,7 @@ class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
             ("VIT-MEZZENA", "Vitello"),
             ("COND-SALE", "Condimento"),
             ("PREP-SALSICCIA", "Preparato"),
+            ("AGN-INTERO", "Agnello"),
         )
         with connection() as conn:
             cursor = conn.cursor()
@@ -1884,7 +1971,7 @@ class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
                 "FROM articoli a "
                 "JOIN categorie c "
                 "ON c.tenant_id = a.tenant_id AND c.id = a.categoria_id "
-                "WHERE a.tenant_id = %s AND a.codice IN (%s, %s, %s, %s, %s)",
+                "WHERE a.tenant_id = %s AND a.codice IN (%s, %s, %s, %s, %s, %s)",
                 (tenant_id, *(codice for codice, _ in attesi)),
             )
             trovati = {codice: nome for codice, nome in cursor.fetchall()}
@@ -1894,7 +1981,7 @@ class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
             )
             numero_categorie = cursor.fetchone()[0]
         self.assertEqual(trovati, dict(attesi))
-        self.assertEqual(numero_categorie, 5)
+        self.assertEqual(numero_categorie, 6)
 
     def test_tenant_macelleria_nuovo_ingresso_lonza_crea_lotto_su_articolo(self):
         """Checklist §4: conferma ingresso crea il lotto sull'articolo Lonza di suino."""

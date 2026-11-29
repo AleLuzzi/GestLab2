@@ -431,10 +431,10 @@ async function registraVendita() {
     if (tipoDocumento === "DDT") {
       try {
         await scaricaDdt(vendita.id, null, vendita.numero);
-        esitoTesto = `Vendita #${vendita.numero} registrata. DDT scaricato; puoi ristamparlo da Report.`;
+        esitoTesto = `Vendita #${vendita.numero} registrata. DDT scaricato; puoi ristamparlo da Documenti di Vendita.`;
       } catch (error) {
         esitoClasse = "error";
-        esitoTesto = `Vendita #${vendita.numero} registrata, ma il DDT non è stato generato: ${error.message}. Puoi riprovare da Report.`;
+        esitoTesto = `Vendita #${vendita.numero} registrata, ma il DDT non è stato generato: ${error.message}. Puoi riprovare da Documenti di Vendita.`;
       }
     } else {
       try {
@@ -442,7 +442,7 @@ async function registraVendita() {
         esitoTesto = `Vendita #${vendita.numero} registrata. Ricevuta non fiscale inviata al Local Print Agent.`;
       } catch (error) {
         esitoClasse = "error";
-        esitoTesto = `Vendita #${vendita.numero} registrata, ma la ricevuta non è stata accodata: ${error.message}. Puoi riprovare da Report.`;
+        esitoTesto = `Vendita #${vendita.numero} registrata, ma la ricevuta non è stata accodata: ${error.message}. Puoi riprovare da Documenti di Vendita.`;
       }
     }
   } finally {

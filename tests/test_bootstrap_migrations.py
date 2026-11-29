@@ -627,7 +627,10 @@ class BootstrapMigrationsTests(unittest.TestCase):
 
     def test_categorie_migration_is_recognized_when_the_link_is_complete(self):
         migration = "20261128_categorie_articoli.sql"
-        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        self.assertEqual(
+            bootstrap.MIGRATION_ORDER[bootstrap.MIGRATION_ORDER.index(migration) + 1],
+            "20261129_catalogo_agnello.sql",
+        )
         sql = Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")
         self.assertIn("CREATE TABLE IF NOT EXISTS `categorie`", sql)
         self.assertIn("fk_articoli_categoria", sql)
@@ -745,6 +748,32 @@ class BootstrapMigrationsTests(unittest.TestCase):
             ),
             1,
         )
+
+    def test_catalogo_agnello_migration_is_idempotent_data_and_last(self):
+        migration = "20261129_catalogo_agnello.sql"
+        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        self.assertFalse(bootstrap._migrazione_gia_applicata(object(), migration))
+        statements = bootstrap._parse_sql_statements(
+            Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")
+        )
+        self.assertEqual(len(statements), 2)
+        sql = " ".join(statements)
+        self.assertIn("INSERT INTO `categorie`", sql)
+        self.assertIn("'Agnello'", sql)
+        for codice in (
+            "AGN-INTERO",
+            "AGN-MEZZENA",
+            "AGN-COLLO",
+            "AGN-SPALLA",
+            "AGN-PETTO",
+            "AGN-CARRE",
+            "AGN-SELLA",
+            "AGN-COSCIOTTO",
+            "AGN-STINCO",
+        ):
+            self.assertIn(codice, sql)
+        self.assertEqual(sql.count("NOT EXISTS"), 2)
+        self.assertIn("COUNT(DISTINCT `nome`) = 5", sql)
 
 
 if __name__ == "__main__":

@@ -74,7 +74,7 @@ class CategorieMacelleriaTests(unittest.TestCase):
     def test_elenco_ordinato_come_pulsanti_ingresso(self):
         self.assertEqual(
             CATEGORIE_MACELLERIA,
-            ("Bovino", "Vitello", "Suino", "Condimento", "Preparato"),
+            ("Bovino", "Vitello", "Suino", "Agnello", "Condimento", "Preparato"),
         )
         sorgente = (
             ROOT / "web" / "js" / "features" / "ingresso-merce.js"
@@ -181,6 +181,8 @@ class OnboardingRepositoryTests(unittest.TestCase):
         self.assertEqual(per_codice["VIT-MEZZENA"], id_per_nome["Vitello"])
         self.assertEqual(per_codice["COND-SALE"], id_per_nome["Condimento"])
         self.assertEqual(per_codice["PREP-SALSICCIA"], id_per_nome["Preparato"])
+        self.assertEqual(per_codice["AGN-INTERO"], id_per_nome["Agnello"])
+        self.assertEqual(per_codice["AGN-STINCO"], id_per_nome["Agnello"])
         self.assertEqual(
             articoli[-3][1:],
             ("PREP-SALSICCIA", "Salsicce fresche", id_per_nome["Preparato"], "kg", 0),

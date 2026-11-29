@@ -388,28 +388,35 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 }
 .profilo-bovino .profilo-zona-etichetta { font-size: 13px; }
 .profilo-vitello .profilo-contorno,
-.profilo-vitello .profilo-corpo {
+.profilo-vitello .profilo-corpo,
+.profilo-agnello .profilo-contorno,
+.profilo-agnello .profilo-corpo {
   fill: #d8dcdf;
   stroke: #595959;
   stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.profilo-vitello .profilo-corpo { fill: #ffffff; }
-.profilo-vitello .profilo-dettaglio {
+.profilo-vitello .profilo-corpo,
+.profilo-agnello .profilo-corpo { fill: #ffffff; }
+.profilo-vitello .profilo-dettaglio,
+.profilo-agnello .profilo-dettaglio {
   fill: #595959;
   stroke: none;
   pointer-events: none;
 }
-.profilo-vitello .profilo-contorno-linea {
+.profilo-vitello .profilo-contorno-linea,
+.profilo-agnello .profilo-contorno-linea {
   stroke: #595959;
   stroke-width: 4;
 }
-.profilo-vitello .profilo-zona-forma {
+.profilo-vitello .profilo-zona-forma,
+.profilo-agnello .profilo-zona-forma {
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
-.profilo-vitello .profilo-zona-etichetta { font-size: 15px; }
+.profilo-vitello .profilo-zona-etichetta,
+.profilo-agnello .profilo-zona-etichetta { font-size: 15px; }
 .profilo-contorno-linea {
   fill: none;
   stroke: var(--border);
