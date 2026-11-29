@@ -982,18 +982,207 @@ function creaFatti(entries) {
   return facts;
 }
 
+const TIPI_MOVIMENTO = {
+  INGRESSO: "Ingresso",
+  CONSUMO: "Consumo in lavorazione",
+  PRODUZIONE: "Produzione",
+  RETTIFICA: "Rettifica",
+  VENDITA: "Vendita",
+};
+
+const MOTIVI_MOVIMENTO = {
+  inventario: "Inventario",
+  calo: "Calo",
+  reso: "Reso",
+  errore: "Errore",
+};
+
+function tipoLottoDaCodice(codice) {
+  const match = String(codice ?? "").match(/([AV])$/i);
+  return match ? match[1].toUpperCase() : null;
+}
+
+function creaListaStoria(rows, creaRiga, messaggioVuoto) {
+  if (!rows.length) {
+    const vuoto = document.createElement("div");
+    appendTesto(vuoto, "p", "trace-history-empty", messaggioVuoto);
+    return vuoto;
+  }
+  const list = document.createElement("ul");
+  list.className = "trace-history-list";
+  rows.forEach((row) => list.appendChild(creaRiga(row)));
+  return list;
+}
+
+function appendSottoSezione(parent, titolo, list) {
+  appendTesto(parent, "p", "trace-detail-eyebrow", titolo);
+  parent.appendChild(list);
+}
+
+function creaRigaLotto(row, unita = "") {
+  const item = document.createElement("li");
+  item.className = "trace-history-row";
+
+  const codice = row.codice_lotto || "—";
+  const tipo = tipoLottoDaCodice(codice);
+  if (tipo) {
+    const badge = document.createElement("span");
+    badge.className = `trace-type trace-type-${tipo}`;
+    badge.textContent = codice;
+    item.appendChild(badge);
+  } else {
+    appendTesto(item, "span", "trace-history-code", codice);
+  }
+
+  appendTesto(item, "span", "trace-history-label", row.articolo || "—");
+
+  const qty = document.createElement("span");
+  qty.className = "trace-history-qty";
+  qty.textContent = formattaQuantita(row.quantita, unita || row.unita_misura);
+  item.appendChild(qty);
+
+  if (row.lotto_id != null) {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "btn ghost trace-lot-link";
+    open.textContent = "Apri lotto";
+    open.addEventListener("click", () => mostraDettaglioLotto(row.lotto_id, true));
+    item.appendChild(open);
+  }
+  return item;
+}
+
+function creaRigaScarto(row) {
+  const item = document.createElement("li");
+  item.className = "trace-history-row trace-history-row--wide";
+  appendTesto(item, "span", "trace-history-label", row.descrizione || "—");
+  appendTesto(
+    item,
+    "span",
+    "trace-history-qty",
+    formattaQuantita(row.quantita, row.unita_misura),
+  );
+  return item;
+}
+
+function creaRigaVendita(vendita) {
+  const item = document.createElement("li");
+  item.className = "trace-history-row trace-history-row-movement";
+  const tipoDocumento = vendita.tipo_documento === "DDT" ? "DDT" : "Ricevuta";
+  appendTesto(item, "span", "trace-history-date", formattaData(vendita.data));
+  appendTesto(
+    item,
+    "span",
+    "trace-history-label",
+    `${tipoDocumento} n. ${vendita.numero} · ${vendita.cliente || "Banco"}`,
+  );
+  appendTesto(
+    item,
+    "span",
+    "trace-history-qty",
+    formattaQuantita(vendita.quantita, vendita.unita_misura),
+  );
+  return item;
+}
+
+function creaRigaMovimento(movimento, unita) {
+  const item = document.createElement("li");
+  item.className = "trace-history-row trace-history-row-movement";
+  appendTesto(item, "span", "trace-history-date", formattaData(movimento.creato_il));
+
+  let etichetta = TIPI_MOVIMENTO[movimento.tipo] || movimento.tipo;
+  if (movimento.motivo) {
+    const motivo = MOTIVI_MOVIMENTO[movimento.motivo] || movimento.motivo;
+    etichetta = `${etichetta} · ${motivo}`;
+  }
+  appendTesto(item, "span", "trace-history-label", etichetta);
+
+  const delta = Number(movimento.quantita_delta);
+  const qty = document.createElement("span");
+  qty.className = "trace-history-qty";
+  if (Number.isFinite(delta)) {
+    qty.classList.add(delta > 0 ? "trace-history-qty-positive" : "trace-history-qty-negative");
+    const segno = delta > 0 ? "+" : "";
+    qty.textContent = `${segno}${formattaQuantita(movimento.quantita_delta, unita)}`;
+  } else {
+    qty.textContent = formattaQuantita(movimento.quantita_delta, unita);
+  }
+  item.appendChild(qty);
+  return item;
+}
+
+function appendMetaLavorazione(parent, lavorazione) {
+  const meta = document.createElement("div");
+  meta.className = "trace-history-meta";
+  const parti = [
+    lavorazione.descrizione && { testo: lavorazione.descrizione, ruolo: "descrizione" },
+    lavorazione.operatore && { testo: lavorazione.operatore, ruolo: "operatore" },
+  ].filter(Boolean);
+  if (!parti.length) {
+    appendTesto(meta, "span", "trace-history-empty", "Nessuna descrizione");
+  } else {
+    parti.forEach(({ testo, ruolo }) => {
+      appendTesto(meta, "span", `trace-history-chip trace-history-chip-${ruolo}`, testo);
+    });
+  }
+  parent.appendChild(meta);
+}
+
+function appendBloccoLavorazione(parent, lavorazione, titoloEvento) {
+  const evento = document.createElement("div");
+  evento.className = "trace-history-event";
+  appendTesto(
+    evento,
+    "h5",
+    "trace-history-event-title",
+    `${titoloEvento} · ${formattaData(lavorazione.data)}`,
+  );
+  appendMetaLavorazione(evento, lavorazione);
+  appendSottoSezione(
+    evento,
+    "Lotti input consumati",
+    creaListaStoria(
+      lavorazione.input,
+      (row) => creaRigaLotto(row),
+      "Nessun lotto input registrato.",
+    ),
+  );
+  appendSottoSezione(
+    evento,
+    "Output prodotti",
+    creaListaStoria(
+      lavorazione.output,
+      (row) => creaRigaLotto(row),
+      "Nessun output registrato.",
+    ),
+  );
+  appendSottoSezione(
+    evento,
+    "Scarti",
+    creaListaStoria(lavorazione.scarti, creaRigaScarto, "Nessuno scarto registrato."),
+  );
+  parent.appendChild(evento);
+}
+
 function creaFormRettifica(dettaglio) {
   if (!["admin", "operatore"].includes(document.body.dataset.role)) return null;
 
   const form = document.createElement("form");
-  form.className = "form-card trace-detail-block";
-  appendTesto(form, "h4", "", "Rettifica giacenza");
+  form.className = "form-card trace-detail-block trace-rettifica-form";
+
+  const row = document.createElement("div");
+  row.className = "row trace-rettifica-row";
+
+  const heading = document.createElement("div");
+  heading.className = "trace-rettifica-head";
+  appendTesto(heading, "h4", "", "Rettifica giacenza");
   appendTesto(
-    form,
+    heading,
     "p",
     "trace-help",
-    "Inserisci un delta positivo o negativo; la giacenza non può diventare negativa.",
+    "Delta ±; la giacenza non può diventare negativa.",
   );
+  row.appendChild(heading);
 
   const deltaLabel = document.createElement("label");
   deltaLabel.textContent = `Delta (${dettaglio.unita_misura})`;
@@ -1004,7 +1193,7 @@ function creaFormRettifica(dettaglio) {
   deltaInput.inputMode = "decimal";
   deltaInput.placeholder = "-0.250";
   deltaLabel.appendChild(deltaInput);
-  form.appendChild(deltaLabel);
+  row.appendChild(deltaLabel);
 
   const motivoLabel = document.createElement("label");
   motivoLabel.textContent = "Motivo";
@@ -1017,19 +1206,18 @@ function creaFormRettifica(dettaglio) {
     ["errore", "Errore"],
   ].forEach(([value, label]) => motivoSelect.appendChild(creaOpzione(value, label)));
   motivoLabel.appendChild(motivoSelect);
-  form.appendChild(motivoLabel);
+  row.appendChild(motivoLabel);
 
-  const feedback = appendTesto(form, "p", "trace-help", "");
-  feedback.setAttribute("role", "status");
-  feedback.setAttribute("aria-live", "polite");
-  const actions = document.createElement("div");
-  actions.className = "row";
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "btn primary";
   submit.textContent = "Registra rettifica";
-  actions.appendChild(submit);
-  form.appendChild(actions);
+  row.appendChild(submit);
+  form.appendChild(row);
+
+  const feedback = appendTesto(form, "p", "trace-help trace-rettifica-feedback", "");
+  feedback.setAttribute("role", "status");
+  feedback.setAttribute("aria-live", "polite");
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1144,131 +1332,66 @@ function renderDettaglio(dettaglio) {
     container.appendChild(notes);
   }
 
+  const storia = document.createElement("div");
+  storia.className = "trace-history";
+  appendTesto(storia, "h4", "trace-history-title", "Storia del lotto");
+  const storiaBody = document.createElement("div");
+  storiaBody.className = "trace-history-body";
+
   const lavorazione = dettaglio.lavorazione;
   if (lavorazione) {
-    const work = document.createElement("div");
-    work.className = "trace-detail-block";
-    appendTesto(work, "h4", "", `Lavorazione · ${formattaData(lavorazione.data)}`);
-    appendTesto(work, "p", "trace-help", [lavorazione.descrizione, lavorazione.operatore].filter(Boolean).join(" · ") || "Nessuna descrizione");
-    [
-      ["Output prodotti", lavorazione.output, (row) => `${row.codice_lotto} · ${row.articolo} — ${formattaQuantita(row.quantita)}`],
-      ["Scarti", lavorazione.scarti, (row) => `${row.descrizione} — ${formattaQuantita(row.quantita, row.unita_misura)}`],
-    ].forEach(([title, rows, getText]) => {
-      appendTesto(work, "h5", "", title);
-      const list = document.createElement("ul");
-      if (rows.length) rows.forEach((row) => appendTesto(list, "li", "", getText(row)));
-      else appendTesto(list, "li", "trace-muted", "Nessun dato");
-      work.appendChild(list);
-    });
-    appendTesto(work, "h5", "", "Lotti input consumati");
-    const inputList = document.createElement("ul");
-    if (lavorazione.input.length) {
-      lavorazione.input.forEach((row) => {
-        const item = document.createElement("li");
-        appendTesto(
-          item,
-          "span",
-          "",
-          `${row.codice_lotto} · ${row.articolo} — ${formattaQuantita(row.quantita)}`,
-        );
-        const open = document.createElement("button");
-        open.type = "button";
-        open.className = "btn ghost trace-lot-link";
-        open.textContent = "Apri lotto";
-        open.addEventListener("click", () => mostraDettaglioLotto(row.lotto_id, true));
-        item.appendChild(open);
-        inputList.appendChild(item);
-      });
-    } else {
-      appendTesto(inputList, "li", "trace-muted", "Nessun lotto input registrato.");
-    }
-    work.appendChild(inputList);
-    container.appendChild(work);
+    appendBloccoLavorazione(storiaBody, lavorazione, "Lavorazione di nascita");
   }
 
-  const forward = document.createElement("div");
-  forward.className = "trace-detail-block";
-  appendTesto(forward, "h4", "", "Genealogia in avanti");
+  appendTesto(storiaBody, "p", "trace-detail-eyebrow", "Genealogia in avanti");
   if (dettaglio.lavorazioni_successive.length) {
     dettaglio.lavorazioni_successive.forEach((successiva) => {
-      appendTesto(forward, "h5", "", `Lavorazione · ${formattaData(successiva.data)}`);
+      const evento = document.createElement("div");
+      evento.className = "trace-history-event";
       appendTesto(
-        forward,
-        "p",
-        "trace-help",
-        [successiva.descrizione, successiva.operatore].filter(Boolean).join(" · ") || "Nessuna descrizione",
+        evento,
+        "h5",
+        "trace-history-event-title",
+        `Lavorazione · ${formattaData(successiva.data)}`,
       );
-      const outputList = document.createElement("ul");
-      if (successiva.output.length) {
-        successiva.output.forEach((row) => {
-          const item = document.createElement("li");
-          appendTesto(
-            item,
-            "span",
-            "",
-            `${row.codice_lotto} · ${row.articolo} — ${formattaQuantita(row.quantita, row.unita_misura)}`,
-          );
-          const open = document.createElement("button");
-          open.type = "button";
-          open.className = "btn ghost trace-lot-link";
-          open.textContent = "Apri lotto";
-          open.addEventListener("click", () => mostraDettaglioLotto(row.lotto_id, true));
-          item.appendChild(open);
-          outputList.appendChild(item);
-        });
-      } else {
-        appendTesto(outputList, "li", "trace-muted", "Nessun lotto prodotto registrato.");
-      }
-      forward.appendChild(outputList);
+      appendMetaLavorazione(evento, successiva);
+      appendSottoSezione(
+        evento,
+        "Lotti prodotti",
+        creaListaStoria(
+          successiva.output,
+          (row) => creaRigaLotto(row),
+          "Nessun lotto prodotto registrato.",
+        ),
+      );
+      storiaBody.appendChild(evento);
     });
   } else {
-    if (!dettaglio.vendite.length) {
-      appendTesto(forward, "p", "trace-muted", "Nessuna lavorazione successiva registrata.");
-    }
+    appendTesto(storiaBody, "p", "trace-history-empty", "Nessuna lavorazione successiva registrata.");
   }
-  appendTesto(forward, "h5", "", "Vendite collegate");
-  const salesList = document.createElement("ul");
-  if (dettaglio.vendite.length) {
-    dettaglio.vendite.forEach((vendita) => {
-      const tipoDocumento = vendita.tipo_documento === "DDT" ? "DDT" : "Ricevuta";
-      appendTesto(
-        salesList,
-        "li",
-        "",
-        `${tipoDocumento} n. ${vendita.numero} · ${formattaData(vendita.data)} · ${vendita.cliente || "Banco"} — ${formattaQuantita(vendita.quantita, vendita.unita_misura)}`,
-      );
-    });
-  } else {
-    appendTesto(salesList, "li", "trace-muted", "Nessuna vendita registrata.");
-  }
-  forward.appendChild(salesList);
-  container.appendChild(forward);
 
-  const movements = document.createElement("div");
-  movements.className = "trace-detail-block";
-  appendTesto(movements, "h4", "", "Movimenti");
-  const list = document.createElement("ul");
-  if (dettaglio.movimenti.length) {
-    dettaglio.movimenti.forEach((movimento) => {
-      const motivi = {
-        inventario: "Inventario",
-        calo: "Calo",
-        reso: "Reso",
-        errore: "Errore",
-      };
-      const motivo = movimento.motivo ? ` · ${motivi[movimento.motivo] || movimento.motivo}` : "";
-      appendTesto(
-        list,
-        "li",
-        "",
-        `${movimento.tipo}${motivo} · ${formattaQuantita(movimento.quantita_delta, dettaglio.unita_misura)} · ${formattaData(movimento.creato_il)}`,
-      );
-    });
-  } else {
-    appendTesto(list, "li", "trace-muted", "Nessun movimento registrato.");
-  }
-  movements.appendChild(list);
-  container.appendChild(movements);
+  appendSottoSezione(
+    storiaBody,
+    "Vendite collegate",
+    creaListaStoria(
+      dettaglio.vendite,
+      creaRigaVendita,
+      "Nessuna vendita registrata.",
+    ),
+  );
+
+  appendSottoSezione(
+    storiaBody,
+    "Movimenti di giacenza",
+    creaListaStoria(
+      dettaglio.movimenti,
+      (movimento) => creaRigaMovimento(movimento, dettaglio.unita_misura),
+      "Nessun movimento registrato.",
+    ),
+  );
+
+  storia.appendChild(storiaBody);
+  container.appendChild(storia);
   container.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
