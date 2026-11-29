@@ -74,7 +74,7 @@ La console web espone, in base al ruolo:
 - ingresso merce;
 - consultazione dei lotti aperti e tracciabilità;
 - consultazione del menu;
-- gestione di dipendenti, reparti, merceologie e fornitori;
+- gestione di dipendenti, reparti, categorie articoli e fornitori;
 - stampa di DDT, scontrini e etichette tramite la coda di stampa;
 - lookup barcode EAN;
 - amministrazione di utenti e dispositivi di stampa.

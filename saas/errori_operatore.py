@@ -55,7 +55,6 @@ _CAMPI = {
     "righe": "Righe",
     "ingredienti": "Ingredienti",
     "allergeni": "Allergeni",
-    "merceologia": "Merceologia",
     "reparto": "Reparto",
     "denominazione": "Denominazione",
     "telefono": "Telefono",

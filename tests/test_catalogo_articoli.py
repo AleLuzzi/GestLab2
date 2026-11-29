@@ -69,22 +69,6 @@ class CatalogoArticoliTests(unittest.TestCase):
         self.assertEqual(article["plu"], "00234")
         self.assertEqual(article["prezzo_unitario"], "12.50")
 
-    def test_menu_reads_active_articles_and_optional_bizerba_plu(self):
-        cursor = FakeCursor(rows=[("Hamburger", None)])
-
-        @contextmanager
-        def fake_connection():
-            yield FakeConnection(cursor)
-
-        with patch.object(prodotti_repo, "connection", fake_connection):
-            items = prodotti_repo.prodotti_per_merceologia("Secondi", tenant_id=7)
-
-        self.assertIn("FROM articoli a", cursor.query)
-        self.assertIn("LEFT JOIN articoli_bilancia b", cursor.query)
-        self.assertIn("a.attivo = 1", cursor.query)
-        self.assertEqual(items, [{"prodotto": "Hamburger", "plu": ""}])
-        self.assertEqual(cursor.params, ("Secondi", 7))
-
     def test_article_schemas_accept_shared_ean_and_price(self):
         create = ArticoloCreate(
             nome="Salsiccia",

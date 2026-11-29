@@ -10,7 +10,6 @@ from .core_models import (
     Progressivi,
     Fornitore,
     Taglio,
-    Merceologia,
     Reparto,
 )
 
@@ -22,6 +21,5 @@ __all__ = [
     "Progressivi",
     "Fornitore",
     "Taglio",
-    "Merceologia",
     "Reparto",
 ]

@@ -111,7 +111,7 @@ Tables are organized in sections:
 3. **Business Tables** (multi-tenant via tenant_id)
    - `articoli` — catalogo operativo condiviso con la tracciabilità
    - `articoli_bilancia` — configurazione Bizerba per articolo
-   - `reparti`, `dipendenti`, `fornitori`, `merceologie`, etc.
+   - `reparti`, `dipendenti`, `fornitori`, `categorie`, etc.
    - Tenant-scoped tables use tenant keys and indexes appropriate to the relation
 
 4. **Traceability Tables**

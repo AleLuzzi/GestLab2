@@ -47,7 +47,7 @@ class ConsolidatedSchemaTests(unittest.TestCase):
             ("reparti", "fk_reparti_tenant"),
             ("dipendenti", "fk_dipendenti_tenant"),
             ("fornitori", "fk_fornitori_tenant"),
-            ("merceologie", "fk_merceologie_tenant"),
+            ("categorie", "fk_categorie_tenant"),
             ("progressivi", "fk_progressivi_tenant"),
             ("ricette", "fk_ricette_tenant"),
         ):
@@ -182,10 +182,22 @@ class ConsolidatedSchemaTests(unittest.TestCase):
             "FOREIGN KEY (`tenant_id`, `reparto`)", self.tables["dipendenti"]
         )
         self.assertIn(
-            "FOREIGN KEY (`tenant_id`, `Id_Reparto`)", self.tables["merceologie"]
+            "FOREIGN KEY (`tenant_id`, `operatore_id`)", self.tables["lavorazioni"]
+        )
+
+    def test_categories_link_articles_with_tenant_scoped_keys(self):
+        categorie = self.tables["categorie"]
+        self.assertIn("fk_categorie_tenant", categorie)
+        self.assertIn(
+            "UNIQUE KEY `uq_categorie_tenant_id` (`tenant_id`, `id`)", categorie
         )
         self.assertIn(
-            "FOREIGN KEY (`tenant_id`, `operatore_id`)", self.tables["lavorazioni"]
+            "UNIQUE KEY `uq_categorie_tenant_nome` (`tenant_id`, `nome`)", categorie
+        )
+        articoli = self.tables["articoli"]
+        self.assertIn("fk_articoli_categoria", articoli)
+        self.assertIn(
+            "FOREIGN KEY (`tenant_id`, `categoria_id`)", articoli
         )
 
 

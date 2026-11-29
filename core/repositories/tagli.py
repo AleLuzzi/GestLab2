@@ -1,4 +1,4 @@
-"""Repository per i tagli.
+"""Repository per i tagli (residuo desktop).
 
 Operazioni CRUD sul modello ``Taglio`` usando il context manager di
 ``core.db`` e supportando il multi-tenancy SaaS tramite ``tenant_id``.
@@ -14,9 +14,8 @@ def fetch_all(tenant_id=None):
         c = conn.cursor()
         if tenant_id is not None:
             c.execute(
-                "SELECT t.id, t.taglio, t.id_merceologia, m.merceologia "
+                "SELECT t.id, t.taglio, t.id_merceologia "
                 "FROM tagli t "
-                "LEFT JOIN merceologie m ON t.id_merceologia = m.id "
                 "WHERE t.tenant_id = %s "
                 "ORDER BY t.id",
                 (tenant_id,),
@@ -31,9 +30,8 @@ def find_by_id(taglio_id, tenant_id=None):
         c = conn.cursor()
         if tenant_id is not None:
             c.execute(
-                "SELECT t.id, t.taglio, t.id_merceologia, m.merceologia "
+                "SELECT t.id, t.taglio, t.id_merceologia "
                 "FROM tagli t "
-                "LEFT JOIN merceologie m ON t.id_merceologia = m.id "
                 "WHERE t.id = %s AND t.tenant_id = %s",
                 (taglio_id, tenant_id),
             )
@@ -68,9 +66,9 @@ def save(value, tenant_id=None):
         c = conn.cursor()
         if tenant_id is not None:
             c.execute(
-                "UPDATE tagli SET taglio = %s, id_merceologia = %s "
+                "UPDATE tagli SET taglio = %s "
                 "WHERE id = %s AND tenant_id = %s",
-                (value.taglio, value.id_merceologia, value.id, tenant_id),
+                (value.taglio, value.id, tenant_id),
             )
             conn.commit()
             return value

@@ -123,7 +123,7 @@ baseline non è riproducibile, non procedere alle cancellazioni.
 | Chiusura lotto | Esiste logica core, ma non è emerso un endpoint/UI SaaS di chiusura | Esclusa dal perimetro SaaS scelto dall'utente |
 | Vendita lotti | SaaS espone lotti aperti e tracciabilità; non è emerso un flusso web di vendita/chiusura | Esclusa dal perimetro SaaS scelto dall'utente |
 | Nuovo menu | UI web e `GET /api/v1/menu`; non è emerso un endpoint di salvataggio del menu | Consultazione inclusa; composizione esclusa dal perimetro SaaS scelto |
-| Dipendenti, reparti, merceologie, fornitori | Schermate web e API CRUD | Copertura candidata; collaudo funzionale ancora necessario |
+| Dipendenti, reparti, categorie articoli, fornitori | Schermate web e API CRUD | Copertura candidata; collaudo funzionale ancora necessario |
 | Tagli | Desktop usa tagli; SaaS adotta articoli e non espone CRUD tagli | CRUD tagli escluso dal perimetro SaaS scelto dall'utente |
 | Barcode | Campo web e lookup `GET /api/v1/articoli/ean/{codice}` | Implementato lato software; test con scanner e tablet pendente |
 | DDT, scontrino, etichetta | API di generazione e coda/Local Print Agent | Architettura presente; prova con hardware reale pendente |

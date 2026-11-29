@@ -181,30 +181,6 @@ class DipendenteOut(ModelloAPI):
 
 
 # ------------------------------------------------------------------------- #
-#  Merceologie
-# ------------------------------------------------------------------------- #
-
-class MerceologiaCreate(ModelloAPI):
-    merceologia: str = Field(..., min_length=1, max_length=255)
-    reparto: int | None = None
-
-
-class MerceologiaUpdate(ModelloAPI):
-    merceologia: str | None = None
-    reparto: int | None = None
-
-
-class MerceologiaOut(ModelloAPI):
-    id: int | None = None
-    merceologia: str
-    reparto: int | None = None
-    flag1_inv: int = 0        
-    flag2_taglio: int = 0     
-    flag3_ing_base: int = 0  
-    reparto_nome: str | None = None 
-
-
-# ------------------------------------------------------------------------- #
 #  Categorie articoli
 # ------------------------------------------------------------------------- #
 

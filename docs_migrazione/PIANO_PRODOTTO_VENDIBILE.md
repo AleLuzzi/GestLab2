@@ -93,7 +93,7 @@ Legenda: **C** = coperto, **P** = parziale, **A** = assente.
 | Login JWT, ruoli admin/operatore, tenant dal token | P | [`saas/auth.py`](../saas/auth.py): bcrypt + access/refresh; in produzione rifiuta il secret di default, coperto da `tests/test_env.py`. Reset email, policy password, rate limit sul login e rotazione/revoca dei refresh token sono attivi. Le cancellazioni e le rettifiche sono registrate in `audit_log` nella stessa transazione, coperte da `tests/test_audit.py`. |
 | Tenant e utenti | P | [`saas/crea_tenant.py`](../saas/crea_tenant.py), `POST /api/v1/tenant`, `POST /api/v1/utenti`. Onboarding manuale. |
 | Anagrafica clienti/fornitori (`soggetti`) | C | CRUD web e API. Soft-delete. Campi utili a FE futuri già presenti. |
-| Dipendenti, reparti, merceologie | P | CRUD presente. `tenant_id` è obbligatorio e referenzia `tenant`. |
+| Dipendenti, reparti, categorie articoli | P | CRUD presente. `tenant_id` è obbligatorio e referenzia `tenant`. |
 | Catalogo articoli | C | [`articoli`](../saas/init_database.sql) è la fonte unica per anagrafica, EAN e prezzo; `articoli_bilancia` contiene solo la configurazione Bizerba collegata all'articolo. Resta da realizzare l'export Bizerba combinato. |
 | Ingresso merce tracciato → lotti `A` | C | `POST /api/v1/tracciabilita/ingressi`, UI wizard in [`web/js/features/ingresso-merce.js`](../web/js/features/ingresso-merce.js). |
 | Ingresso merce legacy | P | `POST /api/v1/ingresso-merce` risponde `410 Gone` ed è escluso da OpenAPI. Il bootstrap non crea più `ingresso_merce` e archivia la tabella esistente come `ingresso_merce_legacy_archive`; resta da verificare l'esito sui database in uso. |

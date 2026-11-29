@@ -1,8 +1,4 @@
-"""Servizio Tagli: business logic per la gestione dei tagli.
-
-Orchestra il repository ``core.repositories.tagli`` e il modello
-``Taglio``. Usato dalla UI anagrafica e dal backend SaaS.
-"""
+"""Servizio Tagli: business logic per la gestione dei tagli (residuo desktop)."""
 
 from core import Taglio
 from core.repositories import tagli as repo
@@ -18,18 +14,16 @@ def trova_taglio(taglio_id, tenant_id=None):
     return repo.find_by_id(taglio_id, tenant_id)
 
 
-def crea_taglio(taglio, id_merceologia=None, tenant_id=None):
+def crea_taglio(taglio, tenant_id=None):
     """Crea e salva un nuovo taglio."""
-    nuovo = Taglio(taglio=taglio, id_merceologia=id_merceologia)
+    nuovo = Taglio(taglio=taglio)
     return repo.insert(nuovo, tenant_id)
 
 
-def aggiorna_taglio(taglio_obj, nome=None, id_merceologia=None, tenant_id=None):
+def aggiorna_taglio(taglio_obj, nome=None, tenant_id=None):
     """Aggiorna i campi di un taglio esistente e lo salva."""
     if nome is not None:
         taglio_obj.taglio = nome
-    if id_merceologia is not None:
-        taglio_obj.id_merceologia = id_merceologia
     return repo.save(taglio_obj, tenant_id)
 
 

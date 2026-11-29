@@ -62,25 +62,25 @@ La card e la sezione sono in `web/index.html` (`data-view="merceologie"`, `#view
 - [x] Puntare navigazione, caricamento tabella, salvataggio e delete a `/api/v1/categorie`. Il pulsante indietro torna a Configurazioni, come le altre anagrafiche.
 - [x] Il contatore in dashboard legge `/api/v1/categorie` e l’etichetta della scheda diventa Categorie.
 - [x] Nel form articolo (`#articoli-categoria` in `web/index.html`, valorizzato in `anagrafiche.js`) sostituire l’input testo con una `select`. Le opzioni arrivano da `GET /api/v1/categorie`. La prima voce è vuota e invia `categoria_id: null`. In modifica, selezionare l’`categoria_id` dell’articolo. La ricerca articoli può continuare a cercare sul nome categoria mostrato in tabella.
-- [ ] Non cambiare il filtro di ingresso merce, tracciabilità e vendite: continuano a confrontare il nome `categoria` restituito dall’API. I pulsanti Bovino, Vitello, Suino, Condimento e Preparato restano quelli di `ORDINE_CATEGORIE_INGRESSO` e di `CATEGORIE_CON_PROFILO`.
+- [x] Non cambiare il filtro di ingresso merce, tracciabilità e vendite: continuano a confrontare il nome `categoria` restituito dall’API. I pulsanti Bovino, Vitello, Suino, Condimento e Preparato restano quelli di `ORDINE_CATEGORIE_INGRESSO` e di `CATEGORIE_CON_PROFILO`.
 
 ## 5. Residuo Kivy da togliere
 
 Questi moduli servivano al desktop e alle viste «Primi piatti / Secondi / Contorni». Il web non li usa per gli articoli tracciati. Toglierli solo dopo che `saas/main.py` non li importa più.
 
-- [ ] Eliminare `core/services/merceologie.py` e `core/repositories/merceologie.py`.
-- [ ] Togliere la classe `Merceologia` da `core/core_models.py` e l’export da `core/__init__.py`. Togliere `merceologie` da `core/services/__init__.py`.
-- [ ] Togliere le funzioni che leggono la tabella: in `core/services/lotti.py` il blocco prodotti/merceologie (`tagli_per_merceologia`, `nome_merceologia` e l’elenco menu per merceologia); in `core/services/menu.py` i raggruppamenti per merceologia; in `core/services/tagli.py` il parametro `id_merceologia`; in `core/repositories/prodotti.py` `prodotti_per_merceologia` e `recupera_merceologia_da_id`; in `core/repositories/tagli.py` le query con `JOIN merceologie`.
-- [ ] Aggiornare `tests/test_catalogo_articoli.py`, che chiama `prodotti_repo.prodotti_per_merceologia("Secondi", ...)`. Se il test copre solo il residuo Kivy, toglierlo insieme alla funzione. Se copre ancora il catalogo web, riallinearlo alle categorie.
-- [ ] In `tests/test_schema_consolidation.py` togliere `merceologie` / `fk_merceologie_tenant` e l’asserzione sulla foreign key `Id_Reparto`. Aggiungere le asserzioni su `categorie` (fk verso `tenant`, unique tenant+id, unique tenant+nome) e su `fk_articoli_categoria`.
-- [ ] Cercare nel repository la parola `merceologie` e aggiornare i documenti che descrivono ancora la schermata: `docs_migrazione/PIANO_RIMOZIONE_DESKTOP_KIVY.md`, `docs_migrazione/ISTRUZIONI_USO.md`, `docs_migrazione/PIANO_PRODOTTO_VENDIBILE.md`, `docs_migrazione/PUBBLICAZIONE_AWS_TEST.md`, `saas/SCHEMA_CONSOLIDATION.md`. Non riscrivere i piani storici oltre la frase che indica Merceologie come anagrafica attiva.
-- [ ] Lasciare invariati `articoli_bilancia.merceologia` e la chiave `merceologia` nel payload di `genera_ddt_pdf` in `tests/test_saas_e2e.py`.
+- [x] Eliminare `core/services/merceologie.py` e `core/repositories/merceologie.py`.
+- [x] Togliere la classe `Merceologia` da `core/core_models.py` e l’export da `core/__init__.py`. Togliere `merceologie` da `core/services/__init__.py`.
+- [x] Togliere le funzioni che leggono la tabella: in `core/services/lotti.py` il blocco prodotti/merceologie (`tagli_per_merceologia`, `nome_merceologia` e l’elenco menu per merceologia); in `core/services/menu.py` i raggruppamenti per merceologia; in `core/services/tagli.py` il parametro `id_merceologia`; in `core/repositories/prodotti.py` `prodotti_per_merceologia` e `recupera_merceologia_da_id`; in `core/repositories/tagli.py` le query con `JOIN merceologie`.
+- [x] Aggiornare `tests/test_catalogo_articoli.py`, che chiama `prodotti_repo.prodotti_per_merceologia("Secondi", ...)`. Se il test copre solo il residuo Kivy, toglierlo insieme alla funzione. Se copre ancora il catalogo web, riallinearlo alle categorie.
+- [x] In `tests/test_schema_consolidation.py` togliere `merceologie` / `fk_merceologie_tenant` e l’asserzione sulla foreign key `Id_Reparto`. Aggiungere le asserzioni su `categorie` (fk verso `tenant`, unique tenant+id, unique tenant+nome) e su `fk_articoli_categoria`.
+- [x] Cercare nel repository la parola `merceologie` e aggiornare i documenti che descrivono ancora la schermata: `docs_migrazione/PIANO_RIMOZIONE_DESKTOP_KIVY.md`, `docs_migrazione/ISTRUZIONI_USO.md`, `docs_migrazione/PIANO_PRODOTTO_VENDIBILE.md`, `docs_migrazione/PUBBLICAZIONE_AWS_TEST.md`, `saas/SCHEMA_CONSOLIDATION.md`. Non riscrivere i piani storici oltre la frase che indica Merceologie come anagrafica attiva.
+- [x] Lasciare invariati `articoli_bilancia.merceologia` e la chiave `merceologia` nel payload di `genera_ddt_pdf` in `tests/test_saas_e2e.py`.
 
 ## 6. Verifica
 
-- [ ] `tests/test_onboarding.py`, `tests/test_schema_consolidation.py` e `tests/test_tracciabilita.py` passano.
-- [ ] Un laboratorio nuovo `macelleria` ha esattamente le categorie Bovino, Vitello, Suino, Condimento, Preparato. In Configurazioni, Articoli, «Mezzena di suino» mostra Suino, «Mezzena bovina» mostra Bovino, «Mezzena di vitello» mostra Vitello, «Sale» mostra Condimento, «Salsicce fresche» mostra Preparato. Il menu a tendina non è un campo testo.
-- [ ] Un laboratorio nuovo `vuoto` ha zero categorie e zero articoli. Da Configurazioni si crea una categoria e la si assegna a un articolo nuovo.
-- [ ] In Ingresso merce, il pulsante Suino elenca la mezzena di suino e il profilo disegno si apre. Una lavorazione propone in output gli articoli della stessa categoria dei lotti in input.
-- [ ] Rinominare Suino in «Suino fresco» aggiorna l’etichetta degli articoli già collegati senza cambiare `categoria_id`. Il profilo disegno, che confronta il nome esatto `Suino`, non si apre più finché il nome non torna quello canonico: è il comportamento atteso, non un secondo codice da inventare in questo task.
-- [ ] Eliminare una categoria usata da un articolo è rifiutato. Eliminare una categoria senza articoli riesce. Due categorie con lo stesso nome nello stesso tenant sono rifiutate.
+- [x] `tests/test_onboarding.py`, `tests/test_schema_consolidation.py` e `tests/test_tracciabilita.py` passano.
+- [x] Un laboratorio nuovo `macelleria` ha esattamente le categorie Bovino, Vitello, Suino, Condimento, Preparato. In Configurazioni, Articoli, «Mezzena di suino» mostra Suino, «Mezzena bovina» mostra Bovino, «Mezzena di vitello» mostra Vitello, «Sale» mostra Condimento, «Salsicce fresche» mostra Preparato. Il menu a tendina non è un campo testo.
+- [x] Un laboratorio nuovo `vuoto` ha zero categorie e zero articoli. Da Configurazioni si crea una categoria e la si assegna a un articolo nuovo.
+- [x] In Ingresso merce, il pulsante Suino elenca la mezzena di suino e il profilo disegno si apre. Una lavorazione propone in output gli articoli della stessa categoria dei lotti in input.
+- [x] Rinominare Suino in «Suino fresco» aggiorna l’etichetta degli articoli già collegati senza cambiare `categoria_id`. Il profilo disegno, che confronta il nome esatto `Suino`, non si apre più finché il nome non torna quello canonico: è il comportamento atteso, non un secondo codice da inventare in questo task.
+- [x] Eliminare una categoria usata da un articolo è rifiutato. Eliminare una categoria senza articoli riesce. Due categorie con lo stesso nome nello stesso tenant sono rifiutate.

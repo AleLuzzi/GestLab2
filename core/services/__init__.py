@@ -10,8 +10,6 @@ from . import (
     dipendenti,
     fornitori,
     lotti,
-    menu,
-    merceologie,
     printing,
     progressivi,
     reparti,

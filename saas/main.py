@@ -47,9 +47,6 @@ from saas.schemas import (
     CategoriaCreate,
     CategoriaOut,
     CategoriaUpdate,
-    MerceologiaCreate,
-    MerceologiaOut,
-    MerceologiaUpdate,
     PrintJobCreate,
     PrintJobOut,
     ProgressiviOut,
@@ -87,7 +84,6 @@ from saas.schemas import (
 
 from core.repositories.soggetti import FornitoreConStoricoError, FornitoreNonValido
 from core.services import dipendenti as dipendenti_service
-from core.services import merceologie as merceologie_service
 from core.services import reparti as reparti_service
 from core.services import fornitori as fornitori_service
 from core.services import lotti as lotti_service
@@ -491,86 +487,6 @@ def elimina_dipendente(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Dipendente non trovato")
     dipendenti_service.elimina_dipendente(
         dipendente, user["tenant_id"], utente_email=_email_audit(user)
-    )
-
-
-# ------------------------------------------------------------------------- #
-#  Merceologie
-# ------------------------------------------------------------------------- #
-
-@app.get("/api/v1/merceologie", response_model=list[MerceologiaOut])
-def lista_merceologie(user: dict = Depends(auth.get_current_user)):
-    """Elenco merceologie del tenant corrente."""
-    merceologie = merceologie_service.lista_merceologie(user["tenant_id"])
-    return [
-        MerceologiaOut(
-            id=m.id,
-            merceologia=m.merceologia,
-            reparto=m.id_reparto,
-            flag1_inv=m.flag1_inv,       
-            flag2_taglio=m.flag2_taglio, 
-            flag3_ing_base=m.flag3_ing_base,
-            reparto_nome=m.reparto_nome,
-        )
-        for m in merceologie
-    ]
-
-
-@app.post("/api/v1/merceologie", response_model=MerceologiaOut, status_code=status.HTTP_201_CREATED)
-def crea_merceologia(
-    payload: MerceologiaCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
-):
-    """Crea una nuova merceologia nel tenant corrente."""
-    nuovo = merceologie_service.crea_merceologia(
-        merceologia=payload.merceologia,
-        id_reparto=payload.reparto,
-        tenant_id=user["tenant_id"],
-    )
-    return MerceologiaOut(
-        id=nuovo.id,
-        merceologia=nuovo.merceologia,
-        reparto=nuovo.id_reparto,
-        reparto_nome=nuovo.reparto_nome,
-    )
-
-
-@app.put("/api/v1/merceologie/{merceologia_id}", response_model=MerceologiaOut)
-def aggiorna_merceologia(
-    merceologia_id: int,
-    payload: MerceologiaUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
-):
-    """Aggiorna una merceologia esistente del tenant corrente."""
-    merceologia = merceologie_service.trova_merceologia(merceologia_id, user["tenant_id"])
-    if not merceologia:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Merceologia non trovata")
-
-    merceologie_service.aggiorna_merceologia(
-        merceologia,
-        merceologia_nome=payload.merceologia,
-        id_reparto=payload.reparto,
-        tenant_id=user["tenant_id"],
-    )
-    return MerceologiaOut(
-        id=merceologia.id,
-        merceologia=merceologia.merceologia,
-        reparto=merceologia.id_reparto,
-        reparto_nome=merceologia.reparto_nome,
-    )
-
-
-@app.delete("/api/v1/merceologie/{merceologia_id}", status_code=status.HTTP_204_NO_CONTENT)
-def elimina_merceologia(
-    merceologia_id: int,
-    user: dict = Depends(auth.require_roles("admin")),
-):
-    """Elimina una merceologia del tenant corrente."""
-    merceologia = merceologie_service.trova_merceologia(merceologia_id, user["tenant_id"])
-    if not merceologia:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Merceologia non trovata")
-    merceologie_service.elimina_merceologia(
-        merceologia, user["tenant_id"], utente_email=_email_audit(user)
     )
 
 

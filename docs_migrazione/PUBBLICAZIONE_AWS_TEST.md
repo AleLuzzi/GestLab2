@@ -276,7 +276,7 @@ poi **sezione 12** (bootstrap), infine il mapping `tenant_id`.
    UPDATE dipendenti SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
    UPDATE fornitori SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
    UPDATE reparti SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
-   UPDATE merceologie SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
+   UPDATE categorie SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
    UPDATE articoli SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
    UPDATE articoli_bilancia SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
    UPDATE progressivi SET tenant_id = <TENANT_ID> WHERE tenant_id IS NULL;
