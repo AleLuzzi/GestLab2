@@ -1,4 +1,5 @@
 import { api, apiGetBlob } from "../api/client.js";
+import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
 
 let articoli = [];
@@ -247,14 +248,22 @@ function renderRicette() {
       `${ricetta.articolo_nome} (${ricetta.unita_misura})`,
       `${ricetta.resa_attesa} / ${ricetta.scarto_atteso} ${ricetta.unita_misura}`,
       ingredienti || "Nessun ingrediente",
-      ricetta.allergeni.join(", ") || "Nessuno indicato",
-      ricetta.attiva ? "Attiva" : "Disattivata",
     ];
     values.forEach((value) => {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);
     });
+    const allergeni = document.createElement("td");
+    if (ricetta.allergeni.length) allergeni.appendChild(creaBadgeAllergeni(ricetta.allergeni));
+    else allergeni.textContent = "Nessuno indicato";
+    row.appendChild(allergeni);
+    const stato = document.createElement("td");
+    const statoBadge = document.createElement("span");
+    statoBadge.className = classeStatoOperativo(ricetta.attiva ? "Attiva" : "Disattivata");
+    statoBadge.textContent = ricetta.attiva ? "Attiva" : "Disattivata";
+    stato.appendChild(statoBadge);
+    row.appendChild(stato);
 
     const actions = document.createElement("td");
     if (canManage) {

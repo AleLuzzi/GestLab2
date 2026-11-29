@@ -22,14 +22,14 @@ class TabletUiTests(unittest.TestCase):
         self.assertIn('inputmode="none"', pagina)
         self.assertIn('id="btn-ean-tastiera"', pagina)
         self.assertIn("font-size: 16px;", css)
-        self.assertIn("min-height: 44px;", css)
+        self.assertIn("min-height: 48px;", css)
         self.assertIn(".form-card.ingresso-card,", css)
         self.assertIn(".form-card.sales-selection { max-width: none; }", css)
         compatto = css.split("@media (max-width: 1024px)", 1)[1].split("@media", 1)[0]
         self.assertIn("margin-left: 0", compatto)
         self.assertIn("position: sticky", compatto)
         navigazione = (ROOT / "web" / "js" / "core" / "navigation.js").read_text(encoding="utf-8")
-        for modulo in ("dashboard.js?v=20261128-1", "ingresso-merce.js?v=20261121-5", "vendite.js?v=20261121-5"):
+        for modulo in ("dashboard.js?v=20261129-6", "ingresso-merce.js?v=20261129-4", "vendite.js?v=20261129-6"):
             self.assertIn(modulo, app)
             self.assertIn(modulo, navigazione)
         self.assertIn("initTastieraVirtuale", app)

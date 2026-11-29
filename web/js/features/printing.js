@@ -1,4 +1,5 @@
 import { api, apiBlob } from "../api/client.js";
+import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
 
 let labelDataRequest = 0;
@@ -136,9 +137,17 @@ async function loadLabelRecipeData(lottoId) {
     if (requestId !== labelDataRequest || $("et-lotto").value !== String(lottoId)) return;
     const dati = lotto.dati_etichetta || {};
     const allergeni = dati.allergeni || [];
-    preview.textContent = dati.ricetta_nome
-      ? `Dati ricetta ${dati.ricetta_nome}: ingredienti ${dati.ingredienti || "non configurati"}; allergeni ${allergeni.length ? allergeni.join(", ") : "nessuno indicato"}; conservazione ${dati.conservazione || "non configurata"}.`
-      : "Lotto senza ricetta collegata: ingredienti, allergeni e conservazione non sono configurati.";
+    preview.replaceChildren();
+    if (!dati.ricetta_nome) {
+      preview.textContent = "Lotto senza ricetta collegata: ingredienti, allergeni e conservazione non sono configurati.";
+    } else {
+      preview.append(
+        `Dati ricetta ${dati.ricetta_nome}: ingredienti ${dati.ingredienti || "non configurati"}; allergeni `,
+      );
+      if (allergeni.length) preview.appendChild(creaBadgeAllergeni(allergeni));
+      else preview.append("nessuno indicato");
+      preview.append(`; conservazione ${dati.conservazione || "non configurata"}.`);
+    }
     $("et-conservazione").value = dati.conservazione || "";
     if (document.body.dataset.role === "admin") {
       $("et-ingredienti").value = dati.ingredienti || "";
@@ -208,7 +217,7 @@ export async function loadPrintJobs() {
         <tr>
           <td>${esc(job.id)}</td>
           <td>${esc(job.tipo)}</td>
-          <td><span class="role-badge">${esc(job.stato)}</span></td>
+          <td><span class="${classeStatoOperativo(job.stato)}">${esc(job.stato)}</span></td>
           <td>${esc(job.creato_il)}</td>
           <td><code>${esc(job.payload)}</code></td>
         </tr>`).join("")

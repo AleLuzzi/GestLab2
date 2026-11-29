@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GestLab SaaS — Console</title>
-  <link rel="stylesheet" href="/static/app.css?v=20261129-5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/app.css?v=20261129-6" />
 </head>
 <body>
   <!-- Login view -->
@@ -51,6 +54,7 @@
       <div class="topbar-user">
         <span id="user-email"></span>
         <span id="user-role" class="role-badge"></span>
+        <button id="btn-tema-laboratorio" class="btn ghost" type="button" aria-pressed="false" title="Sfondo scuro per il tavolo inox">Laboratorio</button>
         <button id="btn-logout" class="btn ghost">Esci</button>
       </div>
     </header>
@@ -246,11 +250,11 @@
         </div>
         <h3>Attenzione operativa</h3>
         <div class="cards dashboard-alert-cards">
-          <div class="stat-card"><h3>Lotti scaduti con disponibilità</h3><p id="stat-lotti-scaduti" class="stat">—</p></div>
-          <div class="stat-card"><h3>In scadenza entro 48 ore</h3><p id="stat-lotti-48h" class="stat">—</p></div>
-          <div class="stat-card"><h3>In scadenza da 3 a 7 giorni</h3><p id="stat-lotti-7gg" class="stat">—</p></div>
-          <div class="stat-card"><h3>Lotti a giacenza zero</h3><p id="stat-lotti-zero" class="stat">—</p></div>
-          <div class="stat-card"><h3>Job di stampa in errore</h3><p id="stat-jobs-error" class="stat">—</p></div>
+          <div class="stat-card stat-card-allarme"><h3>Lotti scaduti con disponibilità</h3><p id="stat-lotti-scaduti" class="stat">—</p></div>
+          <div class="stat-card stat-card-attenzione"><h3>In scadenza entro 48 ore</h3><p id="stat-lotti-48h" class="stat">—</p></div>
+          <div class="stat-card stat-card-info"><h3>In scadenza da 3 a 7 giorni</h3><p id="stat-lotti-7gg" class="stat">—</p></div>
+          <div class="stat-card stat-card-info"><h3>Lotti a giacenza zero</h3><p id="stat-lotti-zero" class="stat">—</p></div>
+          <div class="stat-card stat-card-allarme"><h3>Job di stampa in errore</h3><p id="stat-jobs-error" class="stat">—</p></div>
         </div>
         <div class="dashboard-lists">
           <div class="panel-box">
@@ -1119,6 +1123,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261129-4"></script>
+<script type="module" src="/static/js/app.js?v=20261129-6"></script>
 </body>
 </html>

@@ -304,10 +304,13 @@ function renderCarrello() {
     const articolo = document.createElement("td");
     articolo.textContent = `${riga.articolo} · lotto ${riga.codiceLotto}`;
     const quantita = document.createElement("td");
+    quantita.className = "misura";
     quantita.textContent = formattaQuantitaMilli(riga.quantitaMilli, riga.unita);
     const prezzo = document.createElement("td");
+    prezzo.className = "misura";
     prezzo.textContent = `${formattaImporto(riga.prezzoCentesimi)} / ${riga.unita}`;
     const importo = document.createElement("td");
+    importo.className = "misura";
     importo.textContent = formattaImporto(riga.importoCentesimi);
     const azioni = document.createElement("td");
     const rimuovi = document.createElement("button");

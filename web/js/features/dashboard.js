@@ -1,4 +1,5 @@
 import { api } from "../api/client.js";
+import { classeStatoOperativo } from "../core/badge.js";
 import { $ } from "../core/dom.js";
 import { registraScanner } from "../core/scanner.js?v=20261121-5";
 
@@ -114,6 +115,13 @@ function aggiornaAttenzioneOperativa(lotti, jobError) {
       stato,
     ],
   );
+  document.querySelectorAll("#dashboard-expiring-tbody td:last-child").forEach((cella) => {
+    const stato = cella.textContent;
+    const badge = document.createElement("span");
+    badge.className = classeStatoOperativo(stato);
+    badge.textContent = stato;
+    cella.replaceChildren(badge);
+  });
   mostraLista(
     "dashboard-zero-tbody",
     "dashboard-zero-empty",
