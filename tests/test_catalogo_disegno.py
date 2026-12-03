@@ -378,10 +378,23 @@ for (const hit of svg.querySelectorAll(".profilo-zona-hit")) {{
         self.assertIn("SUI-MEZZENA", modulo)
         self.assertIn("SUI-LARDO", modulo)
         self.assertIn("BOV-FILETTO", modulo)
+        for codice in (
+            "BOV-FEGATO",
+            "BOV-LINGUA",
+            "BOV-GUANCIA",
+            "BOV-CUORE",
+            "BOV-ROGNONE",
+            "BOV-TRIPPA",
+            "BOV-ANIMELLE",
+        ):
+            self.assertIn(codice, modulo)
         self.assertIn("VIT-MEZZENA", modulo)
         self.assertIn(".ingress-articoli-disegno", css)
         self.assertIn(".profilo-macelleria-riga", css)
         self.assertIn(".articoli-fuori-profilo", css)
+        fuori_profilo = css.split(".articoli-fuori-profilo {", 1)[1].split("}", 1)[0]
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr))", fuori_profilo)
+        self.assertIn("flex: 0 1 360px", fuori_profilo)
         self.assertIn("Quarto anteriore", modulo)
         self.assertIn("Quarto posteriore", modulo)
         self.assertIn("creaProfiloBovinoPosteriore", modulo)
@@ -754,7 +767,7 @@ import {{ renderArticoliConDisegno, CODICI_FUORI_PROFILO }} from "{modulo}";
 import {{ testoConfermaTaglio }} from "{modulo_interazione}";
 
 if (CODICI_FUORI_PROFILO.Suino.length !== 3) process.exit(1);
-if (CODICI_FUORI_PROFILO.Bovino.length !== 2) process.exit(2);
+if (CODICI_FUORI_PROFILO.Bovino.length !== 9) process.exit(2);
 if (CODICI_FUORI_PROFILO.Vitello.length !== 1) process.exit(3);
 
 const dom = new JSDOM("<!DOCTYPE html><body><div id='articoli'></div></body>");
@@ -826,6 +839,13 @@ renderArticoliConDisegno(container, {{
     {{ id: 20, codice: "BOV-COLLO", nome: "Collo bovino", unita_misura: "kg" }},
     {{ id: 21, codice: "BOV-MEZZENA", nome: "Mezzena bovina", unita_misura: "kg" }},
     {{ id: 22, codice: "BOV-FILETTO", nome: "Filetto bovino", unita_misura: "kg" }},
+    {{ id: 23, codice: "BOV-FEGATO", nome: "Fegato bovino", unita_misura: "kg" }},
+    {{ id: 24, codice: "BOV-LINGUA", nome: "Lingua bovina", unita_misura: "kg" }},
+    {{ id: 25, codice: "BOV-GUANCIA", nome: "Guancia bovina", unita_misura: "kg" }},
+    {{ id: 26, codice: "BOV-CUORE", nome: "Cuore bovino", unita_misura: "kg" }},
+    {{ id: 27, codice: "BOV-ROGNONE", nome: "Rognone bovino", unita_misura: "kg" }},
+    {{ id: 28, codice: "BOV-TRIPPA", nome: "Trippa bovina", unita_misura: "kg" }},
+    {{ id: 29, codice: "BOV-ANIMELLE", nome: "Animelle bovine", unita_misura: "kg" }},
   ],
   articoliSelezionati: new Set(),
   onToggleArticolo: () => {{}},
@@ -835,7 +855,9 @@ renderArticoliConDisegno(container, {{
 const bovinoFuori = container.querySelectorAll(
   ".profilo-macelleria-riga .articoli-fuori-profilo .articolo-button",
 );
-if (bovinoFuori.length !== 2) process.exit(15);
+if (bovinoFuori.length !== 9) process.exit(15);
+if ([...bovinoFuori].map((button) => button.dataset.codice).join(",") !==
+    "BOV-MEZZENA,BOV-FILETTO,BOV-FEGATO,BOV-LINGUA,BOV-GUANCIA,BOV-CUORE,BOV-ROGNONE,BOV-TRIPPA,BOV-ANIMELLE") process.exit(16);
 """
         risultato = subprocess.run(
             [nodo, "--input-type=module", "-e", script],

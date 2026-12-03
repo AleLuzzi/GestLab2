@@ -749,9 +749,12 @@ class BootstrapMigrationsTests(unittest.TestCase):
             1,
         )
 
-    def test_catalogo_agnello_migration_is_idempotent_data_and_last(self):
+    def test_catalogo_agnello_migration_is_idempotent_data(self):
         migration = "20261129_catalogo_agnello.sql"
-        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        self.assertEqual(
+            bootstrap.MIGRATION_ORDER[bootstrap.MIGRATION_ORDER.index(migration) + 1],
+            "20261203_quinto_quarto_bovino.sql",
+        )
         self.assertFalse(bootstrap._migrazione_gia_applicata(object(), migration))
         statements = bootstrap._parse_sql_statements(
             Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")
@@ -774,6 +777,30 @@ class BootstrapMigrationsTests(unittest.TestCase):
             self.assertIn(codice, sql)
         self.assertEqual(sql.count("NOT EXISTS"), 2)
         self.assertIn("COUNT(DISTINCT `nome`) = 5", sql)
+
+    def test_quinto_quarto_migration_seeds_all_tenants_idempotently(self):
+        migration = "20261203_quinto_quarto_bovino.sql"
+        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        self.assertFalse(bootstrap._migrazione_gia_applicata(object(), migration))
+        statements = bootstrap._parse_sql_statements(
+            Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")
+        )
+        self.assertEqual(len(statements), 2)
+        sql = " ".join(statements)
+        self.assertIn("FROM `tenant` AS `t`", sql)
+        self.assertIn("`gia`.`nome` = 'Bovino'", sql)
+        self.assertIn("CROSS JOIN", sql)
+        for codice in (
+            "BOV-FEGATO",
+            "BOV-LINGUA",
+            "BOV-GUANCIA",
+            "BOV-CUORE",
+            "BOV-ROGNONE",
+            "BOV-TRIPPA",
+            "BOV-ANIMELLE",
+        ):
+            self.assertIn(codice, sql)
+        self.assertEqual(sql.count("NOT EXISTS"), 2)
 
 
 if __name__ == "__main__":

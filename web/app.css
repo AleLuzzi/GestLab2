@@ -418,7 +418,7 @@ input[type="number"] {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 640px;
+  max-width: 960px;
 }
 .profilo-macelleria-riga {
   display: flex;
@@ -429,17 +429,17 @@ input[type="number"] {
   width: 100%;
 }
 .profilo-macelleria-wrap {
-  flex: 1 1 280px;
+  flex: 1 1 560px;
   min-width: 0;
   width: auto;
 }
 .articoli-fuori-profilo {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
+  flex: 0 1 360px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  min-width: min(100%, 200px);
-  max-width: 260px;
+  min-width: min(100%, 240px);
+  max-width: 360px;
 }
 .profilo-bovino-quarti {
   display: grid;

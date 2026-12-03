@@ -88,9 +88,12 @@ La data è quella di oggi e non si modifica. Scegli il fornitore e scrivi il
      zona la deseleziona.
    - **Bovino**: con **Quarto anteriore** e **Quarto posteriore** vedi un solo
      profilo alla volta.
-   - Accanto al profilo trovi i pulsanti per tagli fuori dal disegno: mezzena
+   - Alla destra del profilo trovi i pulsanti in una griglia di tre colonne per
+     i tagli fuori dal disegno: mezzena
      (bovino, vitello, suino e agnello), filetto (bovino e suino), lardo (solo
-     suino), agnello intero. Sul vitello resta solo la mezzena.
+     suino), agnello intero. Per il bovino trovi anche i prodotti del quinto
+     quarto: fegato, lingua, guancia, cuore, rognone, trippa e animelle.
+     Sul vitello resta solo la mezzena.
    - **Condimento** e **Preparato**: elenco a pulsanti con il nome dell’articolo,
      senza disegno (per esempio Sale, Salsicce fresche).
    - Un articolo disattivato in Configurazioni non si seleziona: la zona o il

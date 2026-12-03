@@ -86,6 +86,25 @@ class CategorieMacelleriaTests(unittest.TestCase):
         usate = {categoria for _, _, categoria, _, _ in TEMPLATE_MACELLERIA}
         self.assertEqual(usate, set(CATEGORIE_MACELLERIA))
 
+    def test_template_macelleria_include_quinto_quarto_bovino(self):
+        articoli = {
+            codice: (nome, categoria, unita, come_input)
+            for codice, nome, categoria, unita, come_input in TEMPLATE_MACELLERIA
+        }
+        attesi = {
+            "BOV-FEGATO": ("Fegato bovino", "Bovino", "kg", True),
+            "BOV-LINGUA": ("Lingua bovina", "Bovino", "kg", True),
+            "BOV-GUANCIA": ("Guancia bovina", "Bovino", "kg", True),
+            "BOV-CUORE": ("Cuore bovino", "Bovino", "kg", True),
+            "BOV-ROGNONE": ("Rognone bovino", "Bovino", "kg", True),
+            "BOV-TRIPPA": ("Trippa bovina", "Bovino", "kg", True),
+            "BOV-ANIMELLE": ("Animelle bovine", "Bovino", "kg", True),
+        }
+        self.assertEqual(
+            {codice: articoli[codice] for codice in attesi},
+            attesi,
+        )
+
 
 class OnboardingRepositoryTests(unittest.TestCase):
     def _esegui(self, articoli, handler=None):

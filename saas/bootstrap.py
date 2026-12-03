@@ -55,6 +55,7 @@ MIGRATION_ORDER = (
     "20261114_tenant_not_null.sql",
     "20261128_categorie_articoli.sql",
     "20261129_catalogo_agnello.sql",
+    "20261203_quinto_quarto_bovino.sql",
 )
 
 
@@ -652,7 +653,10 @@ def _migrazione_gia_applicata(cursor, migrazione):
             and "FK_CATEGORIE_TENANT" in schema_categorie
         )
 
-    if migrazione == "20261129_catalogo_agnello.sql":
+    if migrazione in (
+        "20261129_catalogo_agnello.sql",
+        "20261203_quinto_quarto_bovino.sql",
+    ):
         # Dati, non schema: su un database già esistente va eseguita.
         # Gli INSERT sono idempotenti. Un database nuovo la registra
         # senza eseguirla, perché il catalogo nasce dall'onboarding.

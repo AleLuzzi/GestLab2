@@ -15,7 +15,17 @@ export const CATEGORIE_CON_PROFILO = ["Bovino", "Vitello", "Suino", "Agnello"];
 
 /** Codici «Pulsante» accanto al disegno, per specie. */
 export const CODICI_FUORI_PROFILO = {
-  Bovino: ["BOV-MEZZENA", "BOV-FILETTO"],
+  Bovino: [
+    "BOV-MEZZENA",
+    "BOV-FILETTO",
+    "BOV-FEGATO",
+    "BOV-LINGUA",
+    "BOV-GUANCIA",
+    "BOV-CUORE",
+    "BOV-ROGNONE",
+    "BOV-TRIPPA",
+    "BOV-ANIMELLE",
+  ],
   Suino: ["SUI-MEZZENA", "SUI-FILETTO", "SUI-LARDO"],
   Vitello: ["VIT-MEZZENA"],
   Agnello: ["AGN-INTERO", "AGN-MEZZENA"],
