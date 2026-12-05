@@ -120,9 +120,13 @@ function aggiornaAiutoOutput() {
     return;
   }
   const proposti = articoliPropostiInOutput();
-  help.textContent = proposti.length
+  const base = proposti.length
     ? `In output sono proposti gli articoli ${fraseCategorie(nomi)}.`
     : `Nessun articolo attivo ${fraseCategorie(nomi)}.`;
+  const bovino = nomi.some((nome) => nome === "Vitello" || nome === "Bovino");
+  help.textContent = bovino
+    ? `${base} Denominazione e origine del bovino si copiano dai lotti in input.`
+    : base;
 }
 
 function riempiSelectArticoliOutput(select) {
@@ -597,7 +601,7 @@ function selezionaRicetta(ricetta, targetQuantity) {
         ],
       },
       { name: "data", label: "Data", type: "date", required: false },
-      { name: "origine", label: "Origine dichiarata", type: "text", required: false },
+      { name: "origine", label: "Origine dichiarata (non bovina)", type: "text", required: false },
     ],
     (select) => riempiSelectArticoliOutput(select),
     "Rimuovi prodotto output",
@@ -905,7 +909,7 @@ function aggiungiRigaOutput() {
         ],
       },
       { name: "data", label: "Data", type: "date", required: false },
-      { name: "origine", label: "Origine dichiarata", type: "text", required: false },
+      { name: "origine", label: "Origine dichiarata (non bovina)", type: "text", required: false },
     ],
     (select) => riempiSelectArticoliOutput(select),
     "Rimuovi prodotto output",
@@ -1306,9 +1310,25 @@ function renderDettaglio(dettaglio) {
   const metadata = document.createElement("div");
   metadata.className = "trace-detail-block";
   appendTesto(metadata, "h4", "", "Metadati del lotto");
-  metadata.appendChild(creaFatti([
+  const fattiLotto = [
     ["Lotto fornitore", dettaglio.lotto_fornitore || "—"],
     ["Origine", dettaglio.origine || "—"],
+  ];
+  if (dettaglio.denominazione_vendita) {
+    fattiLotto.push(
+      ["Denominazione di vendita", dettaglio.nome_vendita || dettaglio.denominazione_vendita],
+      ["Categoria di carcassa", dettaglio.categoria_bovina || "—"],
+    );
+    if (dettaglio.indicazione_eta) {
+      fattiLotto.push(["Età alla macellazione", dettaglio.indicazione_eta]);
+    }
+    fattiLotto.push(
+      ["Codice di riferimento", dettaglio.codice_riferimento || "—"],
+      ["Bollo del macello", dettaglio.bollo_macello || "—"],
+      ["Data di macellazione", formattaData(dettaglio.data_macellazione)],
+    );
+  }
+  fattiLotto.push(
     ["Scadenza", formattaData(dettaglio.data_scadenza)],
     ["TMC", formattaData(dettaglio.data_tmc)],
     [
@@ -1317,7 +1337,8 @@ function renderDettaglio(dettaglio) {
         ? formattaQuantita(dettaglio.temperatura_ingresso, "°C")
         : "—",
     ],
-  ]));
+  );
+  metadata.appendChild(creaFatti(fattiLotto));
   container.appendChild(metadata);
 
   if (dettaglio.documento_ingresso) {

@@ -1485,15 +1485,18 @@ class TracciabilitaTests(unittest.TestCase):
         self.assertIn("temperatura_ingresso", insert_query)
         self.assertIn("note_lotto", insert_query)
         self.assertEqual(
-            insert_params[5:11],
+            insert_params[5:9],
             (
                 None,
                 date(2026, 12, 15),
                 "LF-8842",
                 "Italia, suino",
-                Decimal("2.50"),
-                "Bio; razza: esempio",
             ),
+        )
+        self.assertEqual(insert_params[9:18], (None,) * 9)
+        self.assertEqual(
+            insert_params[18:20],
+            (Decimal("2.50"), "Bio; razza: esempio"),
         )
 
 

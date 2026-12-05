@@ -103,7 +103,22 @@ La data è quella di oggi e non si modifica. Scegli il fornitore e scrivi il
 3. Compila i dati del lotto, se il fornitore li indica. Valgono per gli
    articoli che aggiungi subito dopo:
    - **Lotto fornitore**
-   - **Origine**
+   - **Origine**, per suino, agnello, condimento e preparato
+   - Per **Vitello** e **Bovino** l’origine libera non compare. Al suo posto
+     riporti i dati del documento del macello:
+     - **Categoria di carcassa**. Con Vitello è solo **V** (vitello, fino a
+       8 mesi compiuti). Con Bovino scegli **Z** (vitellone, da più di 8 mesi
+       a 12 mesi compiuti) oppure **A, B, C, D, E** (bovino adulto, oltre i
+       12 mesi). La denominazione di vendita la calcola il programma: non si
+       digita.
+     - **Data di macellazione**, non successiva alla data del documento
+     - **Codice di riferimento**, il legame fra la carne e l’animale
+     - **Bollo del macello**
+     - **Paese di nascita**, **Paesi di allevamento** (più Paesi separati da
+       virgola) e **Paese di macellazione**
+     Sotto i campi leggi la denominazione, la frase di età (solo V e Z) e
+     l’origine che finiranno in etichetta. Se nascita, allevamento e
+     macellazione sono nello stesso Paese, l’origine è «Origine: …».
    - **Tipo di data**: nessuna, **Data di scadenza** oppure **Termine minimo
      di conservazione (TMC)**. Una riga ha un solo tipo.
    - **Data riportata dal fornitore**
@@ -143,11 +158,17 @@ Apri **Tracciabilità** → **Lavorazione**.
 4. Controlla l’**output**. Il prodotto della ricetta è già proposto: inserisci
    il peso reale. Per ogni prodotto dichiari tu:
    - **Tipo di data** (scadenza o TMC) e la **data**
-   - **Origine dichiarata**
+   - **Origine dichiarata (non bovina)**, per suino, agnello e gli altri
+     prodotti senza categoria di carcassa
 
-   Questi dati non vengono copiati né calcolati dai lotti in ingresso. I
-   giorni di vita della ricetta non impostano la data: sono solo un
-   riferimento dell’OSA.
+   Scadenza, TMC e origine non bovina non vengono copiati dai lotti in
+   ingresso. I giorni di vita della ricetta non impostano la data: sono solo
+   un riferimento dell’OSA. Se gli input sono vitello, vitellone o bovino
+   adulto e condividono categoria di carcassa, Paesi, bollo e data di
+   macellazione, il lotto prodotto eredita denominazione e origine. I codici
+   di riferimento diversi si uniscono. Non si mescolano vitello, vitellone e
+   bovino adulto nella stessa lavorazione, e un taglio di vitello non si
+   ottiene da un vitellone o da un adulto.
 5. Se c’è scarto pesato, aggiungilo con descrizione, quantità e unità (`kg` o
    `pz`).
 6. Spunta **Confermo che le quantità di input e output sono i pesi reali
@@ -179,14 +200,19 @@ Apri **Stampa** → scheda **Etichetta**.
 1. Nel campo **Lotto** scegli il lotto prodotto (codice e nome articolo). Non
    usare «Etichetta manuale» per il preparato tracciato.
 2. Sotto compare il riepilogo della ricetta collegata alla lavorazione:
-   ingredienti, allergeni e conservazione. Denominazione, lotto, scadenza o
-   TMC, origine e prezzo arrivano dal lotto e dall’articolo. Il prezzo non si
-   modifica da qui.
+   ingredienti, allergeni e conservazione. Per un lotto bovino il titolo è il
+   nome di vendita (per esempio «Costata di vitellone»), con la frase di età
+   se è vitello o vitellone, il codice di riferimento, il bollo del macello e
+   l’origine composta. Sugli altri lotti il titolo resta il nome articolo.
+   Lotto, scadenza o TMC e prezzo arrivano dal lotto. Il prezzo non si
+   modifica da qui. L’etichetta manuale, senza lotto, non calcola una
+   denominazione bovina: non usarla per la carne tracciata.
 3. Inserisci il **peso confezione** se va stampato.
 4. Solo l’admin può modificare ingredienti e allergeni. L’operatore li vede
    già compilati dalla ricetta e non li riscrive.
-5. Leggi l’avviso: l’etichetta non è una certificazione legale. Ingredienti e
-   allergeni vanno verificati con l’OSA prima della stampa.
+5. Leggi l’avviso: l’etichetta non è una certificazione legale. Ingredienti,
+   allergeni e i dati del documento di accompagnamento vanno verificati con
+   l’OSA prima della stampa.
 6. **Genera etichetta (PDF)** scarica il PDF. **Stampa su DYMO** mette
    l’etichetta in coda per la stampante del banco.
 
@@ -235,11 +261,10 @@ compare la domanda «Il TMC del lotto è superato. Vuoi confermare la vendita?»
 ### 6.3 Riepilogo
 
 Controlla **data**, **cliente** (o banco), **tipo documento**, **righe** e
-**totale**. Ogni riga mostra articolo, lotto, quantità, prezzo e importo; con
+**totale**. Ogni riga mostra articolo, lotto, quantità, prezzo e importo. Per vitello, vitellone e bovino adulto il nome in riga è la denominazione di vendita, non l’aggettivo dell’anagrafica. Con
 **Rimuovi** togli una riga. Senza righe **Registra vendita** resta disattivo.
 
-Nel riepilogo compare la dicitura: il documento **non è fiscale** e non
-sostituisce lo scontrino del registratore telematico.
+Nel riepilogo compare la dicitura: il documento **non è fiscale** e non sostituisce lo scontrino del registratore telematico.
 
 Premi **Registra vendita** solo quando intestazione e righe sono corrette.
 La registrazione scarica i lotti e crea il documento insieme. Se la quantità
@@ -277,7 +302,10 @@ Apri **Tracciabilità** → **Lotti**. Cerca il codice del lotto prodotto e prem
 **Traccia**.
 
 Nel dettaglio leggi quantità, lotto fornitore, origine, scadenza o TMC e,
-per il lotto di ingresso, la temperatura. Poi:
+per il lotto di ingresso, la temperatura. Su un lotto di vitello, vitellone
+o bovino adulto compaiono anche denominazione di vendita, categoria di
+carcassa, frase di età (solo vitello e vitellone), codice di riferimento,
+bollo del macello e data di macellazione. Poi:
 
 1. Nella lavorazione, sotto **Lotti input consumati**, premi **Apri lotto**
    sull’ingrediente.

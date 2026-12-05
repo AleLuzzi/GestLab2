@@ -7,6 +7,14 @@ import {
   quartoBovinoPerCodice,
   renderArticoliConDisegno,
 } from "./ingresso-articoli-disegno.js?v=20261129-4";
+import {
+  anteprimaBovina,
+  categoriaRichiedeIdentitaBovina,
+  denominazioneDaCategoria,
+  nomeVendita,
+  opzioniCategoriaBovina,
+  testoOrigine,
+} from "./denominazione-bovina.js?v=20261203-1";
 
 let fornitori = [];
 let articoli = [];
@@ -100,6 +108,7 @@ function aggiornaRiepilogo() {
     const details = document.createElement("span");
     const metadati = [
       riga.categoria,
+      riga.denominazione && `Denominazione: ${riga.denominazione}`,
       riga.lottoFornitore && `Lotto fornitore: ${riga.lottoFornitore}`,
       riga.origine && `Origine: ${riga.origine}`,
       riga.dataScadenza && `Scadenza: ${new Date(`${riga.dataScadenza}T00:00:00`).toLocaleDateString("it-IT")}`,
@@ -223,6 +232,7 @@ function toggleSelezioneArticolo(id) {
   }
   renderArticoli();
   $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
+  aggiornaAnteprimaBovina();
 }
 
 function renderArticoli() {
@@ -275,6 +285,60 @@ function selezionaCategoria(categoria) {
   $("ingress-articoli-feedback").textContent = "";
   renderCategorie();
   renderArticoli();
+  aggiornaCampiBovini();
+}
+
+function aggiornaCampiBovini() {
+  const blocco = $("ingress-bovina");
+  const campoOrigine = $("ingress-origine-campo");
+  if (!blocco || !campoOrigine) return;
+  const bovino = categoriaRichiedeIdentitaBovina(categoriaSelezionata);
+  blocco.hidden = !bovino;
+  campoOrigine.hidden = bovino;
+  if (!bovino) {
+    $("ingress-bovina-anteprima").textContent = "";
+    return;
+  }
+  const select = $("ingress-categoria-bovina");
+  const precedente = select.value;
+  select.replaceChildren();
+  opzioniCategoriaBovina(categoriaSelezionata).forEach((opzione) => {
+    const option = document.createElement("option");
+    option.value = opzione.value;
+    option.textContent = opzione.label;
+    select.appendChild(option);
+  });
+  if ([...select.options].some((option) => option.value === precedente)) {
+    select.value = precedente;
+  }
+  aggiornaAnteprimaBovina();
+}
+
+function leggiCampiBovini() {
+  return {
+    categoria: $("ingress-categoria-bovina").value,
+    dataMacellazione: $("ingress-data-macellazione").value,
+    codice: $("ingress-codice-riferimento").value.trim(),
+    bollo: $("ingress-bollo-macello").value.trim(),
+    nascita: $("ingress-paese-nascita").value.trim(),
+    ingrasso: $("ingress-paese-ingrasso").value.trim(),
+    macellazione: $("ingress-paese-macellazione").value.trim(),
+  };
+}
+
+function aggiornaAnteprimaBovina() {
+  const anteprima = $("ingress-bovina-anteprima");
+  if (!anteprima || !categoriaRichiedeIdentitaBovina(categoriaSelezionata)) return;
+  const campi = leggiCampiBovini();
+  const selezionati = articoliAttivi().filter((articolo) =>
+    articoliSelezionati.has(String(articolo.id)));
+  anteprima.textContent = anteprimaBovina({
+    categoria: campi.categoria,
+    paeseNascita: campi.nascita,
+    paeseIngrasso: campi.ingrasso,
+    paeseMacellazione: campi.macellazione,
+    nomeArticolo: selezionati.length === 1 ? selezionati[0].nome : "",
+  });
 }
 
 async function caricaDatiIngresso() {
@@ -328,12 +392,20 @@ function azzeraCampiArticoloIngresso() {
   $("ingress-quantita").value = "";
   $("ingress-lotto-fornitore").value = "";
   $("ingress-origine").value = "";
+  if ($("ingress-categoria-bovina")) $("ingress-categoria-bovina").value = "";
+  if ($("ingress-data-macellazione")) $("ingress-data-macellazione").value = "";
+  if ($("ingress-codice-riferimento")) $("ingress-codice-riferimento").value = "";
+  if ($("ingress-bollo-macello")) $("ingress-bollo-macello").value = "";
+  if ($("ingress-paese-nascita")) $("ingress-paese-nascita").value = "";
+  if ($("ingress-paese-ingrasso")) $("ingress-paese-ingrasso").value = "";
+  if ($("ingress-paese-macellazione")) $("ingress-paese-macellazione").value = "";
   $("ingress-note-lotto").value = "";
   $("ingress-tipo-data").value = "";
   $("ingress-data-lotto").value = "";
   $("ingress-temperatura").value = "";
   renderCategorie();
   renderArticoli();
+  aggiornaCampiBovini();
 }
 
 function aggiungiRighe() {
@@ -362,7 +434,27 @@ function aggiungiRighe() {
     return;
   }
   const lottoFornitore = $("ingress-lotto-fornitore").value.trim();
-  const origine = $("ingress-origine").value.trim();
+  const bovino = categoriaRichiedeIdentitaBovina(categoriaSelezionata);
+  const campiBovini = bovino ? leggiCampiBovini() : null;
+  if (bovino) {
+    const dataDocumento = $("ingress-data").value;
+    if (!campiBovini.categoria || !campiBovini.codice || !campiBovini.bollo
+      || !campiBovini.nascita || !campiBovini.ingrasso || !campiBovini.macellazione
+      || !campiBovini.dataMacellazione) {
+      $("ingress-articoli-feedback").textContent =
+        "Per vitello, vitellone e bovino adulto servono categoria di carcassa, data di macellazione, codice di riferimento, bollo del macello e i Paesi di nascita, allevamento e macellazione.";
+      return;
+    }
+    if (dataDocumento && campiBovini.dataMacellazione > dataDocumento) {
+      $("ingress-articoli-feedback").textContent =
+        "La data di macellazione non può essere successiva alla data del documento.";
+      $("ingress-data-macellazione").focus();
+      return;
+    }
+  }
+  const origine = bovino
+    ? testoOrigine(campiBovini.nascita, campiBovini.ingrasso, campiBovini.macellazione)
+    : $("ingress-origine").value.trim();
   const noteLotto = $("ingress-note-lotto").value.trim();
   const tipoData = $("ingress-tipo-data").value;
   const dataLotto = $("ingress-data-lotto").value;
@@ -387,6 +479,17 @@ function aggiungiRighe() {
       quantita,
       lottoFornitore: lottoFornitore || null,
       origine: origine || null,
+      denominazione: bovino ? denominazioneDaCategoria(campiBovini.categoria) : null,
+      nomeVendita: bovino
+        ? nomeVendita(articolo.nome, denominazioneDaCategoria(campiBovini.categoria))
+        : null,
+      categoriaBovina: bovino ? campiBovini.categoria : null,
+      codiceRiferimento: bovino ? campiBovini.codice : null,
+      bolloMacello: bovino ? campiBovini.bollo : null,
+      paeseNascita: bovino ? campiBovini.nascita : null,
+      paeseIngrasso: bovino ? campiBovini.ingrasso : null,
+      paeseMacellazione: bovino ? campiBovini.macellazione : null,
+      dataMacellazione: bovino ? campiBovini.dataMacellazione : null,
       noteLotto: noteLotto || null,
       dataScadenza: tipoData === "scadenza" ? dataLotto : null,
       dataTmc: tipoData === "tmc" ? dataLotto : null,
@@ -471,6 +574,7 @@ async function selezionaArticoloDaScanner(codice) {
   articoliSelezionati.add(String(articolo.id));
   renderCategorie();
   renderArticoli();
+  aggiornaCampiBovini();
   $("ingress-articoli-feedback").textContent = testoConfermaTaglio(articolo.nome);
   $("ingress-quantita").focus();
 }
@@ -562,6 +666,13 @@ export function initIngressoMerce() {
             data_scadenza: riga.dataScadenza,
             data_tmc: riga.dataTmc,
             temperatura_ingresso: riga.temperaturaIngresso,
+            categoria_bovina: riga.categoriaBovina,
+            codice_riferimento: riga.codiceRiferimento,
+            bollo_macello: riga.bolloMacello,
+            paese_nascita: riga.paeseNascita,
+            paese_ingrasso: riga.paeseIngrasso,
+            paese_macellazione: riga.paeseMacellazione,
+            data_macellazione: riga.dataMacellazione,
           })),
         }),
       });
@@ -577,7 +688,21 @@ export function initIngressoMerce() {
   });
   $("ingress-data").value = dataLocaleISO();
   $("ingress-fornitore").disabled = true;
+  [
+    "ingress-categoria-bovina",
+    "ingress-data-macellazione",
+    "ingress-codice-riferimento",
+    "ingress-bollo-macello",
+    "ingress-paese-nascita",
+    "ingress-paese-ingrasso",
+    "ingress-paese-macellazione",
+  ].forEach((id) => {
+    const campo = $(id);
+    if (campo) campo.addEventListener("input", aggiornaAnteprimaBovina);
+    if (campo) campo.addEventListener("change", aggiornaAnteprimaBovina);
+  });
   aggiornaRiepilogo();
   renderCategorie();
   renderArticoli();
+  aggiornaCampiBovini();
 }

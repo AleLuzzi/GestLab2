@@ -56,6 +56,7 @@ MIGRATION_ORDER = (
     "20261128_categorie_articoli.sql",
     "20261129_catalogo_agnello.sql",
     "20261203_quinto_quarto_bovino.sql",
+    "20261203_denominazione_bovina.sql",
 )
 
 
@@ -652,6 +653,19 @@ def _migrazione_gia_applicata(cursor, migrazione):
             and "IDX_CATEGORIE_TENANT_NOME" in schema_categorie
             and "FK_CATEGORIE_TENANT" in schema_categorie
         )
+
+    if migrazione == "20261203_denominazione_bovina.sql":
+        return {
+            "categoria_bovina",
+            "denominazione_vendita",
+            "indicazione_eta",
+            "codice_riferimento",
+            "bollo_macello",
+            "paese_nascita",
+            "paese_ingrasso",
+            "paese_macellazione",
+            "data_macellazione",
+        }.issubset(_colonne_tabella(cursor, "lotti"))
 
     if migrazione in (
         "20261129_catalogo_agnello.sql",

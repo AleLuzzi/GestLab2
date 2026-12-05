@@ -162,9 +162,10 @@ function aggiornaLotti(articoloId, lottoPreferito = "") {
     const dataLotto = lotto.data_scadenza || lotto.data_tmc;
     const tipoData = lotto.data_scadenza ? "scadenza" : lotto.data_tmc ? "TMC" : "data";
     const precedenza = index === 0 ? "FEFO · " : "";
+    const nomeLotto = lotto.nome_vendita || lotto.articolo;
     selettoreLotto.appendChild(creaOpzione(
       lotto.id,
-      `${precedenza}${lotto.codice_lotto} · disponibili ${new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(Number(lotto.quantita_disponibile))} ${lotto.unita_misura} · ${tipoData} ${formattaData(dataLotto)}`,
+      `${precedenza}${lotto.codice_lotto} · ${nomeLotto} · disponibili ${new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(Number(lotto.quantita_disponibile))} ${lotto.unita_misura} · ${tipoData} ${formattaData(dataLotto)}`,
     ));
   });
 
@@ -359,7 +360,7 @@ function aggiungiRiga() {
 
   const quantitaMilli = Math.round(quantita * 1000);
   righeVendita.push({
-    articolo: lotto.articolo,
+    articolo: lotto.nome_vendita || lotto.articolo,
     articoloId: Number(lotto.articolo_id),
     codiceLotto: lotto.codice_lotto,
     lottoId: Number(lotto.id),

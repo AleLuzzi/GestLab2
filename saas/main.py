@@ -31,6 +31,7 @@ osservabilita.avvia_error_tracking()
 from saas.repositories import audit_repo, categorie_repo, print_repo, tenant_repo, tracciabilita_repo
 from saas.services import export_tenant, login_guard, password_reset, sessioni
 from saas.services import vendite as vendite_service
+from saas.services.denominazione_bovina import DenominazioneBovinaNonCoerente
 from saas.schemas import (
     AuditLogOut,
     DdtCreate,
@@ -1094,6 +1095,8 @@ def registra_ingresso_tracciato(
             "Esiste già un ingresso con la stessa data, lo stesso fornitore "
             "e lo stesso numero documento.",
         ) from error
+    except DenominazioneBovinaNonCoerente as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     except Exception as error:
         riferimento = uuid.uuid4().hex
         logger.exception(
@@ -1510,6 +1513,8 @@ def registra_lavorazione_tracciata(
             status.HTTP_404_NOT_FOUND,
             "La ricetta non esiste, non è attiva o non corrisponde al prodotto",
         ) from error
+    except DenominazioneBovinaNonCoerente as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
 
 
 # ------------------------------------------------------------------------- #
@@ -1645,6 +1650,11 @@ def _dati_etichetta(payload: EtichettaCreate, user: dict):
         prodotto = lotto_dati["articolo"]
         plu = str(lotto_dati["articolo_id"])
         origine = lotto_dati.get("origine") or ""
+        if lotto_dati.get("denominazione_vendita"):
+            prodotto = lotto_dati.get("nome_vendita") or prodotto
+        indicazione_eta = lotto_dati.get("indicazione_eta") or ""
+        codice_riferimento = lotto_dati.get("codice_riferimento") or ""
+        bollo_macello = lotto_dati.get("bollo_macello") or ""
         dati_etichetta = lotto_dati.get("dati_etichetta") or {}
         if not override_ingredienti:
             ingredienti = dati_etichetta.get("ingredienti", "")
@@ -1659,6 +1669,9 @@ def _dati_etichetta(payload: EtichettaCreate, user: dict):
         lotto = payload.lotto
         scadenza = payload.scadenza
         origine = payload.origine
+        indicazione_eta = ""
+        codice_riferimento = ""
+        bollo_macello = ""
 
     return {
         "plu": plu,
@@ -1669,6 +1682,9 @@ def _dati_etichetta(payload: EtichettaCreate, user: dict):
         "lotto": lotto,
         "scadenza": scadenza,
         "origine": origine,
+        "indicazione_eta": indicazione_eta,
+        "codice_riferimento": codice_riferimento,
+        "bollo_macello": bollo_macello,
         "allergeni": allergeni,
         "conservazione": conservazione,
         "osa": osa,

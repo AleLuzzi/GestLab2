@@ -1965,6 +1965,29 @@ def _fornitore_ingresso_collaudo(tenant_id: int) -> dict:
     )
 
 
+def _riga_ingresso_collaudo(articolo_id, codice, quantita, oggi, scadenza):
+    from saas.schemas import IngressoTracciatoRigaCreate
+
+    campi = {
+        "articolo_id": articolo_id,
+        "quantita": quantita,
+        "origine": "Italia",
+        "data_scadenza": scadenza,
+        "temperatura_ingresso": Decimal("2.00"),
+    }
+    if str(codice).startswith("VIT-") or str(codice).startswith("BOV-"):
+        campi.update(
+            categoria_bovina="V" if str(codice).startswith("VIT-") else "A",
+            data_macellazione=oggi,
+            codice_riferimento=f"RIF-{codice}",
+            bollo_macello="IT 001 CE",
+            paese_nascita="Italia",
+            paese_ingrasso="Italia",
+            paese_macellazione="Italia",
+        )
+    return IngressoTracciatoRigaCreate(**campi)
+
+
 class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
     def test_tenant_macelleria_cinque_codici_con_categoria_e_cinque_categorie(self):
         """Checklist categorie §2: i codici campione hanno la categoria attesa e il tenant ne ha sei."""
@@ -2087,13 +2110,7 @@ class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
         oggi = date.today()
         scadenza = oggi + timedelta(days=21)
         righe = [
-            IngressoTracciatoRigaCreate(
-                articolo_id=arts[codice]["id"],
-                quantita=quantita,
-                origine="Italia",
-                data_scadenza=scadenza,
-                temperatura_ingresso=Decimal("2.00"),
-            )
+            _riga_ingresso_collaudo(arts[codice]["id"], codice, quantita, oggi, scadenza)
             for codice, _, quantita in casi
         ]
         ing = registra_ingresso_tracciato(
@@ -2147,13 +2164,7 @@ class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
         oggi = date.today()
         scadenza = oggi + timedelta(days=21)
         righe = [
-            IngressoTracciatoRigaCreate(
-                articolo_id=arts[codice]["id"],
-                quantita=quantita,
-                origine="Italia",
-                data_scadenza=scadenza,
-                temperatura_ingresso=Decimal("2.00"),
-            )
+            _riga_ingresso_collaudo(arts[codice]["id"], codice, quantita, oggi, scadenza)
             for codice, _, quantita in casi
         ]
         ing = registra_ingresso_tracciato(

@@ -180,9 +180,33 @@
               <label for="ingress-lotto-fornitore">Lotto fornitore (se indicato)
                 <input type="text" id="ingress-lotto-fornitore" maxlength="64" autocomplete="off" />
               </label>
-              <label for="ingress-origine">Origine (se indicata)
+              <label id="ingress-origine-campo" for="ingress-origine">Origine (se indicata)
                 <input type="text" id="ingress-origine" maxlength="255" autocomplete="off" />
               </label>
+              <div id="ingress-bovina" class="ingresso-bovina" hidden>
+                <label for="ingress-categoria-bovina">Categoria di carcassa
+                  <select id="ingress-categoria-bovina"></select>
+                </label>
+                <label for="ingress-data-macellazione">Data di macellazione
+                  <input type="date" id="ingress-data-macellazione" />
+                </label>
+                <label for="ingress-codice-riferimento">Codice di riferimento
+                  <input type="text" id="ingress-codice-riferimento" maxlength="255" autocomplete="off" />
+                </label>
+                <label for="ingress-bollo-macello">Bollo del macello
+                  <input type="text" id="ingress-bollo-macello" maxlength="32" autocomplete="off" />
+                </label>
+                <label for="ingress-paese-nascita">Paese di nascita
+                  <input type="text" id="ingress-paese-nascita" maxlength="80" autocomplete="off" />
+                </label>
+                <label for="ingress-paese-ingrasso">Paesi di allevamento
+                  <input type="text" id="ingress-paese-ingrasso" maxlength="255" autocomplete="off" placeholder="Separati da virgola, se più di uno" />
+                </label>
+                <label for="ingress-paese-macellazione">Paese di macellazione
+                  <input type="text" id="ingress-paese-macellazione" maxlength="80" autocomplete="off" />
+                </label>
+                <p id="ingress-bovina-anteprima" class="ingresso-help" aria-live="polite"></p>
+              </div>
               <label for="ingress-tipo-data">Tipo di data (se indicata)
                 <select id="ingress-tipo-data">
                   <option value="">Nessuna data</option>

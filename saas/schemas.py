@@ -363,6 +363,36 @@ class IngressoTracciatoRigaCreate(ModelloAPI):
     data_tmc: date | None = None
     temperatura_ingresso: Decimal | None = Field(default=None, ge=-100, le=100, max_digits=6, decimal_places=2)
     note_lotto: str | None = Field(default=None, max_length=500)
+    categoria_bovina: str | None = Field(default=None, max_length=1)
+    codice_riferimento: str | None = Field(default=None, max_length=255)
+    bollo_macello: str | None = Field(default=None, max_length=32)
+    paese_nascita: str | None = Field(default=None, max_length=80)
+    paese_ingrasso: str | None = Field(default=None, max_length=255)
+    paese_macellazione: str | None = Field(default=None, max_length=80)
+    data_macellazione: date | None = None
+
+    @field_validator(
+        "categoria_bovina",
+        "codice_riferimento",
+        "bollo_macello",
+        "paese_nascita",
+        "paese_ingrasso",
+        "paese_macellazione",
+        mode="before",
+    )
+    @classmethod
+    def vuoto_diventa_nullo(cls, value):
+        if value is None:
+            return None
+        testo = str(value).strip()
+        return testo or None
+
+    @field_validator("categoria_bovina")
+    @classmethod
+    def normalizza_categoria_bovina(cls, value):
+        if value is None:
+            return None
+        return value.upper()
 
     @model_validator(mode="after")
     def valida_tipo_data(self):

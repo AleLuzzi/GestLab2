@@ -780,7 +780,10 @@ class BootstrapMigrationsTests(unittest.TestCase):
 
     def test_quinto_quarto_migration_seeds_all_tenants_idempotently(self):
         migration = "20261203_quinto_quarto_bovino.sql"
-        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        self.assertEqual(
+            bootstrap.MIGRATION_ORDER[bootstrap.MIGRATION_ORDER.index(migration) + 1],
+            "20261203_denominazione_bovina.sql",
+        )
         self.assertFalse(bootstrap._migrazione_gia_applicata(object(), migration))
         statements = bootstrap._parse_sql_statements(
             Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")

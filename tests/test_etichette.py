@@ -312,6 +312,57 @@ class EtichetteTests(unittest.TestCase):
             with self.subTest(testo=testo):
                 self.assertIn(testo.encode(), pdf)
 
+    def test_bovine_label_uses_sales_name_age_and_traceability(self):
+        lotto = {
+            "id": 9,
+            "articolo_id": 4,
+            "articolo": "Costata bovina",
+            "nome_vendita": "Costata di vitellone",
+            "codice_lotto": "8A",
+            "data_scadenza": "2026-12-20",
+            "data_tmc": None,
+            "origine": "Nato in: Francia. Allevato in: Germania, Spagna. Macellato in: Italia.",
+            "denominazione_vendita": "Vitellone",
+            "indicazione_eta": "Età alla macellazione: da 8 a 12 mesi",
+            "codice_riferimento": "FR-998877",
+            "bollo_macello": "FR 12.345 CE",
+            "unita_misura": "kg",
+            "prezzo_unitario": "22.00",
+        }
+        profilo = {
+            "ragione_sociale": "Macelleria Esempio",
+            "indirizzo": "Via Roma 1",
+            "laboratorio": "",
+            "partita_iva": "",
+        }
+        with (
+            patch("saas.main.tracciabilita_repo.dettaglio_lotto", return_value=lotto),
+            patch("saas.main.tenant_repo.dati_osa", return_value=profilo),
+            patch(
+                "saas.main.printing_service.genera_etichetta_dymo_pdf",
+                return_value=b"%PDF-label",
+            ) as genera_pdf,
+        ):
+            genera_etichetta(EtichettaCreate(lotto_id=9), {"tenant_id": 42, "ruolo": "operatore"})
+
+        kwargs = genera_pdf.call_args.kwargs
+        self.assertEqual(kwargs["prodotto"], "Costata di vitellone")
+        self.assertEqual(kwargs["indicazione_eta"], "Età alla macellazione: da 8 a 12 mesi")
+        self.assertEqual(kwargs["codice_riferimento"], "FR-998877")
+        self.assertEqual(kwargs["bollo_macello"], "FR 12.345 CE")
+        self.assertTrue(kwargs["origine"].startswith("Nato in:"))
+
+        pdf = printing.genera_etichetta_dymo_pdf(**kwargs)
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        self.assertEqual(len(re.findall(rb"/Type\s*/Page\b", pdf)), 1)
+        self.assertIn(b"COSTATA DI VITELLONE", pdf)
+        self.assertIn(b"da 8 a 12 mesi", pdf)
+        self.assertIn(b"FR-998877", pdf)
+        self.assertIn(b"FR 12.345 CE", pdf)
+        self.assertIn(b"Nato in: Francia", pdf)
+        self.assertNotIn(b"ORIGINE: Nato in:", pdf)
+        self.assertNotIn(b"ORIGINE: Origine:", pdf)
+
 
 if __name__ == "__main__":
     unittest.main()
