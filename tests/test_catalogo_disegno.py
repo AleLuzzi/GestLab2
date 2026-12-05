@@ -76,6 +76,64 @@ ZONE_VITELLO_ATTESE = (
 
 
 class CatalogoDisegnoTests(unittest.TestCase):
+    def test_ingresso_senza_disegno_usa_pulsanti_per_tutti_i_tagli(self):
+        modulo = ROOT / "web" / "js" / "features" / "ingresso-articoli-disegno.js"
+        sorgente = modulo.read_text(encoding="utf-8")
+        ingresso = (ROOT / "web" / "js" / "features" / "ingresso-merce.js").read_text(
+            encoding="utf-8",
+        )
+        index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+        self.assertIn('if (!usaDisegno)', sorgente)
+        self.assertIn("articoliDisponibili.forEach((articolo)", sorgente)
+        self.assertIn("usaDisegno: $(\"config-ingresso-mostra-disegno\").checked", ingresso)
+        self.assertIn('localStorage.setItem(MOSTRA_DISEGNO_INGRESSO_KEY', ingresso)
+        self.assertIn('id="config-ingresso-mostra-disegno"', index)
+
+        nodo = shutil.which("node")
+        if nodo is None:
+            self.skipTest("Node non disponibile per il test dei pulsanti taglio")
+
+        modulo_uri = modulo.as_uri()
+        script = f"""
+import {{ JSDOM }} from "jsdom";
+import {{ renderArticoliConDisegno }} from "{modulo_uri}";
+
+const dom = new JSDOM("<!DOCTYPE html><body><div id='articoli'></div></body>");
+globalThis.document = dom.window.document;
+const container = document.getElementById("articoli");
+const selezionati = new Set();
+const articoli = [
+  {{ id: 1, codice: "SUI-COPPA", nome: "Coppa di suino", unita_misura: "kg" }},
+  {{ id: 2, codice: "SUI-LONZA", nome: "Lonza di suino", unita_misura: "kg" }},
+  {{ id: 3, codice: "SUI-FILETTO", nome: "Filetto di suino", unita_misura: "kg" }},
+];
+let selezionato = null;
+renderArticoliConDisegno(container, {{
+  categoria: "Suino",
+  articoliDisponibili: articoli,
+  articoliSelezionati: selezionati,
+  onToggleArticolo: (id) => {{ selezionato = id; }},
+  usaDisegno: false,
+}});
+
+const pulsanti = [...container.querySelectorAll(".articolo-button")];
+if (container.className !== "articoli-list") process.exit(1);
+if (container.querySelector("svg, .profilo-bovino-quarti")) process.exit(2);
+if (pulsanti.length !== articoli.length) process.exit(3);
+if (pulsanti[2].textContent !== "Filetto di suino") process.exit(4);
+pulsanti[1].click();
+if (selezionato !== "2") process.exit(5);
+"""
+        risultato = subprocess.run(
+            [nodo, "--input-type=module", "-e", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(risultato.returncode, 0, risultato.stderr or risultato.stdout)
+
     def test_profilo_suino_ha_dieci_zone_con_data_codice(self):
         modulo = ROOT / "web" / "js" / "catalogo-disegno" / "profilo-suino.js"
         sorgente = modulo.read_text(encoding="utf-8")

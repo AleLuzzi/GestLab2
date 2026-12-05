@@ -164,7 +164,7 @@ function creaPulsanteArticolo(articolo, articoliSelezionati, onToggleArticolo) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "articolo-button";
-  button.textContent = `${articolo.nome} (${articolo.unita_misura})`;
+  button.textContent = articolo.nome;
   button.setAttribute("aria-pressed", String(articoliSelezionati.has(id)));
   button.dataset.codice = String(articolo.codice ?? "").trim();
   button.addEventListener("click", () => onToggleArticolo(id));
@@ -178,6 +178,7 @@ function creaPulsanteArticolo(articolo, articoliSelezionati, onToggleArticolo) {
  *   articoliDisponibili: Array<{ id: number|string, codice?: string, nome: string, unita_misura: string }>,
  *   articoliSelezionati: Set<string>,
  *   onToggleArticolo: (id: string) => void,
+ *   usaDisegno?: boolean,
  *   quartoBovino?: QuartoBovino,
  *   onQuartoBovinoChange?: (quarto: QuartoBovino) => void,
  * }} opzioni
@@ -188,11 +189,21 @@ export function renderArticoliConDisegno(container, opzioni) {
     articoliDisponibili,
     articoliSelezionati,
     onToggleArticolo,
+    usaDisegno = true,
     quartoBovino = "anteriore",
     onQuartoBovinoChange,
   } = opzioni;
 
   container.replaceChildren();
+  if (!usaDisegno) {
+    container.className = "articoli-list";
+    container.setAttribute("aria-label", "Selezione taglio tramite pulsanti");
+    articoliDisponibili.forEach((articolo) => {
+      container.appendChild(creaPulsanteArticolo(articolo, articoliSelezionati, onToggleArticolo));
+    });
+    return;
+  }
+
   container.className = "ingress-articoli-disegno";
   container.setAttribute("aria-label", "Selezione taglio sul profilo");
 

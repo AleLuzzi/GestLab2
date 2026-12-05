@@ -6,7 +6,7 @@ import {
   categoriaUsaProfiloDisegno,
   quartoBovinoPerCodice,
   renderArticoliConDisegno,
-} from "./ingresso-articoli-disegno.js?v=20261129-4";
+} from "./ingresso-articoli-disegno.js?v=20261205-2";
 import {
   anteprimaBovina,
   categoriaRichiedeIdentitaBovina,
@@ -24,6 +24,7 @@ let articoliSelezionati = new Set();
 let datiCaricati = false;
 let caricamentoDati = null;
 let prossimoIdRiga = 1;
+const MOSTRA_DISEGNO_INGRESSO_KEY = "gestlab-ingresso-mostra-disegno";
 const MESSAGGIO_DOCUMENTO_DUPLICATO =
   "Esiste già un ingresso con la stessa data, lo stesso fornitore e lo stesso numero documento.";
 const ORDINE_CATEGORIE_INGRESSO = [
@@ -258,6 +259,7 @@ function renderArticoli() {
       articoliDisponibili: disponibili,
       articoliSelezionati,
       onToggleArticolo: toggleSelezioneArticolo,
+      usaDisegno: $("config-ingresso-mostra-disegno").checked,
       quartoBovino,
       onQuartoBovinoChange: cambiaQuartoBovino,
     });
@@ -271,7 +273,7 @@ function renderArticoli() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "articolo-button";
-    button.textContent = `${articolo.nome} (${articolo.unita_misura})`;
+    button.textContent = articolo.nome;
     button.setAttribute("aria-pressed", String(articoliSelezionati.has(String(articolo.id))));
     button.addEventListener("click", () => toggleSelezioneArticolo(String(articolo.id)));
     container.appendChild(button);
@@ -580,6 +582,12 @@ async function selezionaArticoloDaScanner(codice) {
 }
 
 export function initIngressoMerce() {
+  const mostraDisegno = $("config-ingresso-mostra-disegno");
+  mostraDisegno.checked = localStorage.getItem(MOSTRA_DISEGNO_INGRESSO_KEY) !== "false";
+  mostraDisegno.addEventListener("change", () => {
+    localStorage.setItem(MOSTRA_DISEGNO_INGRESSO_KEY, String(mostraDisegno.checked));
+    renderArticoli();
+  });
   registraScanner((codice) => {
     if (!$("view-ingresso-merce").classList.contains("active")) return false;
     selezionaArticoloDaScanner(codice);
