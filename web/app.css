@@ -1101,6 +1101,7 @@ input[type="number"] {
   gap: 8px;
 }
 .tastiera-incrementi { margin-bottom: 8px; }
+.tastiera-incrementi[hidden] { display: none; }
 .tastiera-tasto {
   min-height: 64px;
   border: 1px solid var(--border);

@@ -131,6 +131,41 @@ if (aggiungiCifra(999, 9, 1000) !== 999) process.exit(6);
             risultato.stderr or risultato.stdout,
         )
 
+    def test_tastiera_numero_documento_senza_incrementi_grammi(self):
+        tastiera = (ROOT / "web" / "js" / "core" / "tastiera.js").read_text(encoding="utf-8")
+        ingresso = (ROOT / "web" / "js" / "features" / "ingresso-merce.js").read_text(encoding="utf-8")
+        css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+        self.assertIn('collegaTastieraQuantita($("ingress-ddt"), { modalita: "testo" })', ingresso)
+        self.assertIn("sessione.modalitaTesto || sessione.modo !== \"kg\"", tastiera)
+        self.assertIn(".tastiera-incrementi[hidden] { display: none; }", css)
+
+        nodo = shutil.which("node")
+        if nodo is None:
+            self.skipTest("Node non disponibile per la tastiera numero documento")
+        modulo = (ROOT / "web" / "js" / "core" / "tastiera.js").as_uri()
+        script = """
+import { aggiungiCifraTesto, cancellaCarattereTesto } from "MODULO";
+
+let numero = "";
+for (const cifra of ["0", "1", "2", "3"]) numero = aggiungiCifraTesto(numero, cifra, 4);
+if (numero !== "0123") process.exit(1);
+if (aggiungiCifraTesto(numero, "4", 4) !== numero) process.exit(2);
+if (aggiungiCifraTesto(numero, "/", 40) !== numero) process.exit(3);
+if (cancellaCarattereTesto(numero) !== "012") process.exit(4);
+""".replace("MODULO", modulo)
+        risultato = subprocess.run(
+            [nodo, "--input-type=module", "-e", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            risultato.returncode,
+            0,
+            risultato.stderr or risultato.stdout,
+        )
+
 
     def test_scelta_modale_griglia_fissa_e_frequenza(self):
         css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")

@@ -22,6 +22,16 @@ export function cancellaCifra(valore) {
   return Math.floor(Math.max(0, Number(valore) || 0) / 10);
 }
 
+export function aggiungiCifraTesto(valore, cifra, massimo = Infinity) {
+  const testo = String(valore ?? "");
+  if (!/^\d$/.test(String(cifra)) || testo.length >= massimo) return testo;
+  return `${testo}${cifra}`;
+}
+
+export function cancellaCarattereTesto(valore) {
+  return String(valore ?? "").slice(0, -1);
+}
+
 export function sommaUnita(valore, delta, massimo = MASSIMO_UNITA) {
   const somma = (Number(valore) || 0) + delta;
   if (somma <= 0) return 0;
@@ -86,20 +96,26 @@ function testoQuantita(unitaIntere, modo, suffisso) {
 
 function aggiornaDisplay() {
   if (!dialogo || !sessione) return;
-  dialogo.querySelector("[data-tastiera-display]").textContent = testoQuantita(
-    sessione.unitaIntere,
-    sessione.modo,
-    sessione.suffisso,
-  );
+  dialogo.querySelector("[data-tastiera-display]").textContent = sessione.modalitaTesto
+    ? sessione.testo || " "
+    : testoQuantita(sessione.unitaIntere, sessione.modo, sessione.suffisso);
   const aiuto = dialogo.querySelector("[data-tastiera-aiuto]");
-  if (sessione.modo === "pz") aiuto.textContent = "Ogni cifra è un pezzo.";
+  if (sessione.modalitaTesto) aiuto.textContent = "Inserisci il numero del documento con i tasti numerici.";
+  else if (sessione.modo === "pz") aiuto.textContent = "Ogni cifra è un pezzo.";
   else if (sessione.modo === "kg") aiuto.textContent = "Ogni cifra è un grammo. 1 2 5 0 diventa 1,250 kg.";
   else aiuto.textContent = "Ogni cifra sposta la virgola. Non serve il tasto separatore.";
-  dialogo.querySelector("[data-tastiera-incrementi]").hidden = sessione.modo !== "kg";
+  dialogo.querySelector("[data-tastiera-incrementi]").hidden =
+    sessione.modalitaTesto || sessione.modo !== "kg";
 }
 
 function scriviCampo() {
   const { input, unitaIntere, modo } = sessione;
+  if (sessione.modalitaTesto) {
+    input.value = sessione.testo;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   const minimo = Number(input.min);
   const accettaZero = minimo === 0;
   if (unitaIntere === 0 && !accettaZero) {
@@ -124,13 +140,18 @@ function apriTastieraQuantita(input, opzioni) {
   const dialog = assicuratiDialogo();
   if (dialog.open && sessione?.input === input) return;
   if (dialog.open) chiudiTastiera();
+  const modalitaTesto = opzioni.modalita === "testo";
   const unita = typeof opzioni.unita === "function" ? opzioni.unita() : opzioni.unita;
   const modo = modoQuantita(unita);
   const suffisso = modo === "pz" ? "pz" : modo === "kg" ? "kg" : String(unita || "kg").trim();
+  dialog.setAttribute("aria-label", modalitaTesto ? "Tastiera numero documento" : "Tastiera quantità");
   sessione = {
     input,
+    modalitaTesto,
     modo,
     suffisso,
+    testo: input.value,
+    massimoCaratteri: input.maxLength > 0 ? input.maxLength : Infinity,
     unitaIntere: leggiUnitaIntere(input, modo),
     massimo: massimoDaCampo(input, modo),
   };
@@ -168,7 +189,15 @@ function assicuratiDialogo() {
     const tasto = event.target.closest("button");
     if (!tasto || !sessione) return;
     if (tasto.dataset.cifra !== undefined) {
-      sessione.unitaIntere = aggiungiCifra(sessione.unitaIntere, tasto.dataset.cifra, sessione.massimo);
+      if (sessione.modalitaTesto) {
+        sessione.testo = aggiungiCifraTesto(
+          sessione.testo,
+          tasto.dataset.cifra,
+          sessione.massimoCaratteri,
+        );
+      } else {
+        sessione.unitaIntere = aggiungiCifra(sessione.unitaIntere, tasto.dataset.cifra, sessione.massimo);
+      }
     } else if (tasto.dataset.incremento !== undefined) {
       sessione.unitaIntere = sommaUnita(
         sessione.unitaIntere,
@@ -176,9 +205,11 @@ function assicuratiDialogo() {
         sessione.massimo,
       );
     } else if (tasto.dataset.azione === "cancella") {
-      sessione.unitaIntere = cancellaCifra(sessione.unitaIntere);
+      if (sessione.modalitaTesto) sessione.testo = cancellaCarattereTesto(sessione.testo);
+      else sessione.unitaIntere = cancellaCifra(sessione.unitaIntere);
     } else if (tasto.dataset.azione === "azzera") {
-      sessione.unitaIntere = 0;
+      if (sessione.modalitaTesto) sessione.testo = "";
+      else sessione.unitaIntere = 0;
     } else if (tasto.dataset.azione === "annulla") {
       chiudiTastiera();
       return;

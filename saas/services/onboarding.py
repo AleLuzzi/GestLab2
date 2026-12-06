@@ -21,9 +21,9 @@ CATEGORIE_MACELLERIA = (
 # Paesi di nascita, allevamento e macellazione del catalogo macelleria.
 # Il secondo campo è il codice ISO a due lettere.
 PAESI_MACELLERIA = (
-    ("Italia", "IT"),
-    ("Germania", "DE"),
-    ("Francia", "FR"),
+    ("ITALIA", "IT"),
+    ("GERMANIA", "DE"),
+    ("FRANCIA", "FR"),
 )
 
 # Anagrafica di partenza per una macelleria. Senza prezzi, EAN, lotti o giacenze:
@@ -43,7 +43,6 @@ TEMPLATE_MACELLERIA = (
     ("BOV-FIOCCO", "Fiocco bovino", "Bovino", "kg", True),
     ("BOV-BIANCO", "Biancostato bovino", "Bovino", "kg", True),
     ("BOV-PANCIA", "Pancia bovina", "Bovino", "kg", True),
-    ("BOV-SCALFO", "Scalfo bovino", "Bovino", "kg", True),
     ("BOV-GER-ANT", "Geretto anteriore bovino", "Bovino", "kg", True),
     ("BOV-COSTATA", "Costata bovina", "Bovino", "kg", True),
     ("BOV-CONTROF", "Controfiletto bovino", "Bovino", "kg", True),
