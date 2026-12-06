@@ -3,6 +3,7 @@ import { $ } from "../core/dom.js";
 import { registraScanner } from "../core/scanner.js?v=20261121-5";
 import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-2";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
+import { apriSceltaModale } from "../core/scelta-modale.js?v=20261206-3";
 import {
   categoriaUsaProfiloDisegno,
   quartoBovinoPerCodice,
@@ -49,6 +50,33 @@ function dataLocaleISO() {
 function nomeFornitoreSelezionato() {
   const select = $("ingress-fornitore");
   return select.selectedIndex > 0 ? select.options[select.selectedIndex].textContent : "-";
+}
+
+function aggiornaEtichettaFornitore() {
+  const apri = $("ingress-fornitore-apri");
+  if (!apri) return;
+  const nome = nomeFornitoreSelezionato();
+  const vuoto = nome === "-";
+  apri.textContent = vuoto ? "Seleziona fornitore" : nome;
+  apri.dataset.vuoto = String(vuoto);
+}
+
+async function scegliFornitore() {
+  if (!fornitori.length) return;
+  const scelta = await apriSceltaModale({
+    titolo: "Fornitore",
+    frequenzaChiave: "fornitori-ingresso",
+    elementi: fornitori.map((fornitore) => ({
+      id: String(fornitore.soggetto_id),
+      etichetta: fornitore.azienda || `Fornitore ${fornitore.soggetto_id}`,
+    })),
+  });
+  if (!scelta.confermata || !scelta.id) return;
+  const select = $("ingress-fornitore");
+  select.value = scelta.id;
+  aggiornaEtichettaFornitore();
+  select.dispatchEvent(new Event("change"));
+  $("ingress-ddt").focus();
 }
 
 function mostraStep(numero) {
@@ -159,6 +187,27 @@ function renderFornitori() {
     option.textContent = fornitore.azienda;
     select.appendChild(option);
   });
+
+  const apri = $("ingress-fornitore-apri");
+  if (!apri) return;
+  apri.disabled = fornitori.length === 0;
+  if (!fornitori.length) {
+    apri.textContent = "Nessun fornitore abilitato";
+    apri.dataset.vuoto = "true";
+    return;
+  }
+  aggiornaEtichettaFornitore();
+}
+
+function articoliDellaCategoria() {
+  if (!categoriaSelezionata) return [];
+  return articoliAttivi().filter((articolo) =>
+    (articolo.categoria?.trim() || "Senza categoria") === categoriaSelezionata);
+}
+
+function disegnoTagliAttivo() {
+  return categoriaUsaProfiloDisegno(categoriaSelezionata)
+    && Boolean($("config-ingresso-mostra-disegno")?.checked);
 }
 
 function articoliAttivi() {
@@ -246,8 +295,7 @@ function renderArticoli() {
     return;
   }
 
-  const disponibili = articoliAttivi().filter((articolo) =>
-    (articolo.categoria?.trim() || "Senza categoria") === categoriaSelezionata);
+  const disponibili = articoliDellaCategoria();
   if (disponibili.length === 0) {
     container.className = "articoli-list";
     $("ingress-articoli-feedback").textContent = "Nessun articolo attivo in questa categoria.";
@@ -255,30 +303,60 @@ function renderArticoli() {
   }
 
   if (categoriaUsaProfiloDisegno(categoriaSelezionata)) {
-    renderArticoliConDisegno(container, {
-      categoria: categoriaSelezionata,
-      articoliDisponibili: disponibili,
-      articoliSelezionati,
-      onToggleArticolo: toggleSelezioneArticolo,
-      usaDisegno: $("config-ingresso-mostra-disegno").checked,
-      quartoBovino,
-      onQuartoBovinoChange: cambiaQuartoBovino,
-    });
-    $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
-    return;
+    if (disegnoTagliAttivo()) {
+      renderArticoliConDisegno(container, {
+        categoria: categoriaSelezionata,
+        articoliDisponibili: disponibili,
+        articoliSelezionati,
+        onToggleArticolo: toggleSelezioneArticolo,
+        usaDisegno: true,
+        quartoBovino,
+        onQuartoBovinoChange: cambiaQuartoBovino,
+      });
+      $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
+      return;
+    }
   }
 
+  renderLancioArticoli(disponibili);
+}
+
+function renderLancioArticoli(disponibili) {
+  const container = $("ingress-articoli");
   container.className = "articoli-list";
+  const carne = categoriaUsaProfiloDisegno(categoriaSelezionata);
+  const selezionato = disponibili.find((articolo) =>
+    articoliSelezionati.has(String(articolo.id)));
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "scelta-lancio";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.dataset.vuoto = String(!selezionato);
+  button.textContent = selezionato
+    ? selezionato.nome
+    : (carne ? "Scegli il taglio" : "Scegli l'articolo");
+  button.addEventListener("click", () => apriSceltaArticoli(disponibili));
+  container.appendChild(button);
   $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
-  disponibili.forEach((articolo) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "articolo-button";
-    button.textContent = articolo.nome;
-    button.setAttribute("aria-pressed", String(articoliSelezionati.has(String(articolo.id))));
-    button.addEventListener("click", () => toggleSelezioneArticolo(String(articolo.id)));
-    container.appendChild(button);
+}
+
+async function apriSceltaArticoli(disponibili) {
+  const carne = categoriaUsaProfiloDisegno(categoriaSelezionata);
+  const scelta = await apriSceltaModale({
+    titolo: carne ? "Taglio di carne" : (categoriaSelezionata || "Articolo"),
+    frequenzaChiave: `articoli-ingresso:${categoriaSelezionata || "altro"}`,
+    elementi: disponibili.map((articolo) => ({
+      id: String(articolo.id),
+      etichetta: articolo.nome,
+    })),
   });
+  if (!scelta.confermata || !scelta.id) return;
+  articoliSelezionati.clear();
+  articoliSelezionati.add(scelta.id);
+  renderArticoli();
+  $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
+  aggiornaAnteprimaBovina();
+  $("ingress-quantita").focus();
 }
 
 function selezionaCategoria(categoria) {
@@ -289,6 +367,10 @@ function selezionaCategoria(categoria) {
   renderCategorie();
   renderArticoli();
   aggiornaCampiBovini();
+  if (!disegnoTagliAttivo()) {
+    const disponibili = articoliDellaCategoria();
+    if (disponibili.length) apriSceltaArticoli(disponibili);
+  }
 }
 
 function aggiornaCampiBovini() {
@@ -374,6 +456,12 @@ async function caricaDatiIngresso() {
       option.textContent = "Errore nel caricamento fornitori";
       select.appendChild(option);
       select.disabled = true;
+      const apri = $("ingress-fornitore-apri");
+      if (apri) {
+        apri.disabled = true;
+        apri.textContent = "Errore nel caricamento fornitori";
+        apri.dataset.vuoto = "true";
+      }
     }
     if (results[1].status === "fulfilled") articoli = results[1].value;
 
@@ -523,6 +611,7 @@ async function documentoGiaRegistrato() {
 
 function azzeraIngresso() {
   $("ingress-fornitore").value = "";
+  aggiornaEtichettaFornitore();
   $("ingress-data").value = dataLocaleISO();
   $("ingress-ddt").value = "";
   azzeraCampiArticoloIngresso();
@@ -605,11 +694,13 @@ export function initIngressoMerce() {
     return true;
   });
   $("btn-reset-ingresso").addEventListener("click", azzeraIngresso);
+  $("ingress-fornitore-apri").addEventListener("click", scegliFornitore);
+  $("ingress-fornitore-apri").disabled = true;
   $("btn-ingresso-step-1").addEventListener("click", async () => {
     pulisciErroreIntestazione();
     if (!$("ingress-fornitore").value) {
       $("ingress-header-error").textContent = "Seleziona un fornitore prima di continuare.";
-      $("ingress-fornitore").focus();
+      $("ingress-fornitore-apri").focus();
       return;
     }
     const button = $("btn-ingresso-step-1");

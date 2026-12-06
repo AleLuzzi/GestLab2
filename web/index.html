@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261206-1" />
+  <link rel="stylesheet" href="/static/app.css?v=20261206-3" />
 </head>
 <body>
   <!-- Login view -->
@@ -163,11 +163,12 @@
               <label>Data
                 <input type="date" id="ingress-data" />
               </label>
-              <label>Fornitore
-                <select id="ingress-fornitore" required>
-                  <option value="">Caricamento fornitori…</option>
-                </select>
+              <label for="ingress-fornitore-apri">Fornitore
+                <button type="button" id="ingress-fornitore-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona fornitore</button>
               </label>
+              <select id="ingress-fornitore" required hidden tabindex="-1" aria-hidden="true">
+                <option value="">Caricamento fornitori…</option>
+              </select>
               <label>Numero documento / DDT
                 <input type="text" id="ingress-ddt" maxlength="40" autocomplete="off" placeholder="Inserisci numero documento" />
               </label>
@@ -1158,6 +1159,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261206-2"></script>
+<script type="module" src="/static/js/app.js?v=20261206-3"></script>
 </body>
 </html>

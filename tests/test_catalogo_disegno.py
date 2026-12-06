@@ -559,7 +559,8 @@ if (!selezionati.has("7")) process.exit(7);
 
         self.assertIn("if (categoriaUsaProfiloDisegno(categoriaSelezionata))", ingresso)
         self.assertIn('container.className = "articoli-list"', ingresso)
-        self.assertIn('button.className = "articolo-button"', ingresso)
+        self.assertIn("apriSceltaModale", ingresso)
+        self.assertIn("Scegli l'articolo", ingresso)
         self.assertIn("Seleziona un articolo da aggiungere.", ingresso)
         categorie_profilo = modulo.split("CATEGORIE_CON_PROFILO", 1)[1].split("];", 1)[0]
         for categoria in ("Condimento", "Preparato"):

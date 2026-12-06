@@ -29,7 +29,7 @@ class TabletUiTests(unittest.TestCase):
         self.assertIn("margin-left: 0", compatto)
         self.assertIn("position: sticky", compatto)
         navigazione = (ROOT / "web" / "js" / "core" / "navigation.js").read_text(encoding="utf-8")
-        for modulo in ("dashboard.js?v=20261129-6", "ingresso-merce.js?v=20261206-2", "vendite.js?v=20261206-2"):
+        for modulo in ("dashboard.js?v=20261129-6", "ingresso-merce.js?v=20261206-3", "vendite.js?v=20261206-2"):
             self.assertIn(modulo, app)
             self.assertIn(modulo, navigazione)
         self.assertIn("initTastieraVirtuale", app)
@@ -117,6 +117,81 @@ grammi = sommaUnita(grammi, 1000);
 if (formattaPesoDaGrammi(grammi) !== "2,850 kg") process.exit(4);
 if (cancellaCifra(1250) !== 125 || formattaPesoDaGrammi(125) !== "0,125 kg") process.exit(5);
 if (aggiungiCifra(999, 9, 1000) !== 999) process.exit(6);
+""".replace("MODULO", modulo)
+        risultato = subprocess.run(
+            [nodo, "--input-type=module", "-e", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            risultato.returncode,
+            0,
+            risultato.stderr or risultato.stdout,
+        )
+
+
+    def test_scelta_modale_griglia_fissa_e_frequenza(self):
+        css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+        modulo_testo = (ROOT / "web" / "js" / "core" / "scelta-modale.js").read_text(encoding="utf-8")
+        ingresso = (ROOT / "web" / "js" / "features" / "ingresso-merce.js").read_text(encoding="utf-8")
+        for atteso in (
+            "dialog.scelta-modale[open]",
+            "overflow: hidden",
+            "minmax(120px, 1fr)",
+            "minmax(70px, 1fr)",
+            ".scelta-annulla",
+            ".scelta-conferma",
+            ".scelta-pagina",
+        ):
+            self.assertIn(atteso, css, atteso)
+        for atteso in ("ANNULLA", "< INDIETRO", "AVANTI >", "CONFERMA", "ABITUALI"):
+            self.assertIn(atteso, modulo_testo, atteso)
+        self.assertIn('titolo: "Fornitore"', ingresso)
+        self.assertIn('titolo: carne ? "Taglio di carne"', ingresso)
+        self.assertIn("multipla", modulo_testo)
+
+        nodo = shutil.which("node")
+        if nodo is None:
+            self.skipTest("Node non disponibile per la griglia della modale")
+        modulo = (ROOT / "web" / "js" / "core" / "scelta-modale.js").as_uri()
+        script = """
+import { letteraIniziale, vociDaMostrare } from "MODULO";
+
+if (letteraIniziale("  ànca ") !== "A") process.exit(1);
+if (letteraIniziale("3 Carni") !== "#") process.exit(2);
+
+const elementi = Array.from({ length: 40 }, (_, indice) => ({
+  id: String(indice + 1),
+  etichetta: `Fornitore ${String.fromCharCode(65 + (indice % 26))} ${indice + 1}`,
+}));
+const frequenza = { "3": 9, "1": 4, "8": 7 };
+const prima = vociDaMostrare(elementi, frequenza, { lettera: null, pagina: 0 });
+if (prima.voci.length !== 8) process.exit(3);
+if (prima.voci.slice(0, 3).map((voce) => voce.id).join(",") !== "3,8,1") process.exit(4);
+if (prima.pagine !== 1) process.exit(5);
+
+const letteraA = vociDaMostrare(elementi, {}, { lettera: "A", pagina: 0 });
+if (letteraA.voci.length !== 2) process.exit(6);
+if (letteraA.voci.some((voce) => letteraIniziale(voce.etichetta) !== "A")) process.exit(7);
+
+const letteraF = vociDaMostrare(elementi, frequenza, { lettera: "F", pagina: 0 });
+if (letteraF.totale < 1 || letteraF.voci.length > 12) process.exit(8);
+
+const tanti = Array.from({ length: 30 }, (_, indice) => ({
+  id: String(indice + 1),
+  etichetta: `Rossi ${indice + 1}`,
+}));
+const pagina0 = vociDaMostrare(tanti, {}, { lettera: "R", pagina: 0 });
+const pagina1 = vociDaMostrare(tanti, {}, { lettera: "R", pagina: 1 });
+const pagina2 = vociDaMostrare(tanti, {}, { lettera: "R", pagina: 2 });
+if (pagina0.voci.length !== 12 || pagina0.pagine !== 3 || pagina0.pagina !== 0) process.exit(9);
+if (pagina1.voci.length !== 12) process.exit(10);
+const visti = new Set([...pagina0.voci, ...pagina1.voci, ...pagina2.voci].map((voce) => voce.id));
+if (visti.size !== 30) process.exit(11);
+if (pagina2.voci.length !== 6 || pagina2.pagina !== 2) process.exit(12);
+if (vociDaMostrare(tanti, {}, { lettera: "R", pagina: 9 }).pagina !== 2) process.exit(13);
 """.replace("MODULO", modulo)
         risultato = subprocess.run(
             [nodo, "--input-type=module", "-e", script],
