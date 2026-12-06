@@ -216,6 +216,63 @@ class CategoriaOut(ModelloAPI):
 
 
 # ------------------------------------------------------------------------- #
+#  Paesi di origine, allevamento e macellazione
+# ------------------------------------------------------------------------- #
+
+def _normalizza_codice_paese(value):
+    if value is None:
+        return None
+    value = value.strip().upper()
+    if len(value) != 2 or not value.isalpha() or not value.isascii():
+        raise ValueError("Il codice paese deve essere di due lettere.")
+    return value
+
+
+class PaeseCreate(ModelloAPI):
+    nome: str = Field(..., min_length=1, max_length=80)
+    codice: str = Field(..., min_length=1, max_length=8)
+
+    @field_validator("nome")
+    @classmethod
+    def normalizza_nome(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Il nome del paese non puo' essere vuoto")
+        return value
+
+    @field_validator("codice")
+    @classmethod
+    def normalizza_codice(cls, value):
+        return _normalizza_codice_paese(value)
+
+
+class PaeseUpdate(ModelloAPI):
+    nome: str | None = Field(default=None, max_length=80)
+    codice: str | None = Field(default=None, max_length=8)
+
+    @field_validator("nome")
+    @classmethod
+    def normalizza_nome(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("Il nome del paese non puo' essere vuoto")
+        return value
+
+    @field_validator("codice")
+    @classmethod
+    def normalizza_codice(cls, value):
+        return _normalizza_codice_paese(value)
+
+
+class PaeseOut(ModelloAPI):
+    id: int
+    nome: str
+    codice: str
+
+
+# ------------------------------------------------------------------------- #
 #  Articoli e ingressi tracciati
 # ------------------------------------------------------------------------- #
 

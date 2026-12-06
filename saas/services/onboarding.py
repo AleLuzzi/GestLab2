@@ -18,6 +18,14 @@ CATEGORIE_MACELLERIA = (
     "Preparato",
 )
 
+# Paesi di nascita, allevamento e macellazione del catalogo macelleria.
+# Il secondo campo è il codice ISO a due lettere.
+PAESI_MACELLERIA = (
+    ("Italia", "IT"),
+    ("Germania", "DE"),
+    ("Francia", "FR"),
+)
+
 # Anagrafica di partenza per una macelleria. Senza prezzi, EAN, lotti o giacenze:
 # il laboratorio li registra con l'ingresso e il listino.
 # Il terzo campo è un nome di CATEGORIE_MACELLERIA.

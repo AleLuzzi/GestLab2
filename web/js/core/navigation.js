@@ -3,7 +3,8 @@ import {
   loadArticoli, loadCategorie, loadDipendenti, loadFornitori, loadReparti,
 } from "../features/anagrafiche.js?v=20261128-7";
 import { loadDashboard } from "../features/dashboard.js?v=20261129-6";
-import { openIngressoMerce } from "../features/ingresso-merce.js?v=20261206-3";
+import { openIngressoMerce } from "../features/ingresso-merce.js?v=20261206-4";
+import { loadPaesi } from "../features/paesi.js?v=20261206-4";
 import { loadMenu } from "../features/menu.js?v=20261114-3";
 import { loadLabelLots, loadPrintJobs } from "../features/printing.js?v=20261206-2";
 import { loadDatiOsa } from "../features/admin.js?v=20261121-1";
@@ -43,6 +44,7 @@ function switchView(view) {
     articoli: loadArticoli,
     dipendenti: loadDipendenti,
     categorie: loadCategorie,
+    paesi: loadPaesi,
     reparti: loadReparti,
     fornitori: loadFornitori,
     progressivi: loadProgressivi,
@@ -64,7 +66,7 @@ export function initNavigation() {
   $("btn-back-from-ingresso").addEventListener("click", showLanding);
   $("btn-back-progressivi").addEventListener("click", () => switchView("configurazioni"));
   $("btn-back-dipendenti").addEventListener("click", () => switchView("configurazioni"));
-  ["articoli", "categorie", "reparti", "fornitori", "admin"].forEach((view) => {
+  ["articoli", "categorie", "paesi", "reparti", "fornitori", "admin"].forEach((view) => {
     $(`btn-back-${view}`).addEventListener("click", () => switchView("configurazioni"));
   });
   document.querySelectorAll(".nav-item").forEach((button) =>

@@ -2084,8 +2084,20 @@ class CollaudoChecklistCatalogoDisegnoLiveTests(unittest.TestCase):
                 (tenant_id,),
             )
             numero_categorie = cursor.fetchone()[0]
+            cursor.execute(
+                "SELECT nome, codice FROM paesi WHERE tenant_id = %s ORDER BY nome",
+                (tenant_id,),
+            )
+            paesi = [
+                (nome, str(codice).strip())
+                for nome, codice in cursor.fetchall()
+            ]
         self.assertEqual(trovati, dict(attesi))
         self.assertEqual(numero_categorie, 6)
+        self.assertEqual(
+            paesi,
+            [("Francia", "FR"), ("Germania", "DE"), ("Italia", "IT")],
+        )
 
     def test_tenant_macelleria_nuovo_ingresso_lonza_crea_lotto_su_articolo(self):
         """Checklist §4: conferma ingresso crea il lotto sull'articolo Lonza di suino."""

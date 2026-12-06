@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261206-3" />
+  <link rel="stylesheet" href="/static/app.css?v=20261206-4" />
 </head>
 <body>
   <!-- Login view -->
@@ -119,6 +119,10 @@
             <span class="config-icon">📦</span>
             <span class="config-name">Categorie</span>
           </button>
+          <button class="config-card" data-view="paesi" type="button">
+            <span class="config-icon">🌍</span>
+            <span class="config-name">Paesi</span>
+          </button>
           <button class="config-card" data-view="articoli" type="button">
             <span class="config-icon">🧾</span>
             <span class="config-name">Articoli</span>
@@ -192,8 +196,9 @@
               <label for="ingress-lotto-fornitore">Lotto fornitore (se indicato)
                 <input type="text" id="ingress-lotto-fornitore" maxlength="64" autocomplete="off" />
               </label>
-              <label id="ingress-origine-campo" for="ingress-origine">Origine (se indicata)
-                <input type="text" id="ingress-origine" maxlength="255" autocomplete="off" />
+              <label id="ingress-origine-campo">Origine (se indicata)
+                <button type="button" id="ingress-origine-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona origine</button>
+                <input type="hidden" id="ingress-origine" />
               </label>
               <div id="ingress-bovina" class="ingresso-bovina" hidden>
                 <label for="ingress-categoria-bovina">Categoria di carcassa
@@ -208,15 +213,19 @@
                 <label for="ingress-bollo-macello">Bollo del macello
                   <input type="text" id="ingress-bollo-macello" maxlength="32" autocomplete="off" />
                 </label>
-                <label for="ingress-paese-nascita">Paese di nascita
-                  <input type="text" id="ingress-paese-nascita" maxlength="80" autocomplete="off" />
+                <label>Paese di nascita
+                  <button type="button" id="ingress-paese-nascita-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di nascita</button>
+                  <input type="hidden" id="ingress-paese-nascita" />
                 </label>
-                <label for="ingress-paese-ingrasso">Paesi di allevamento
-                  <input type="text" id="ingress-paese-ingrasso" maxlength="255" autocomplete="off" placeholder="Separati da virgola, se più di uno" />
+                <label>Paesi di allevamento
+                  <button type="button" id="ingress-paese-ingrasso-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paesi di allevamento</button>
+                  <input type="hidden" id="ingress-paese-ingrasso" />
                 </label>
-                <label for="ingress-paese-macellazione">Paese di macellazione
-                  <input type="text" id="ingress-paese-macellazione" maxlength="80" autocomplete="off" />
+                <label>Paese di macellazione
+                  <button type="button" id="ingress-paese-macellazione-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di macellazione</button>
+                  <input type="hidden" id="ingress-paese-macellazione" />
                 </label>
+                <button type="button" id="ingress-stesso-paese" class="btn primary ingresso-stesso-paese">Stesso paese per nascita, allevamento e macellazione</button>
                 <p id="ingress-bovina-anteprima" class="ingresso-help" aria-live="polite"></p>
               </div>
               <label for="ingress-tipo-data">Tipo di data (se indicata)
@@ -595,6 +604,44 @@
           </div>
           <div id="merc-error" class="error"></div>
         </div>
+      </section>
+
+      <section id="view-paesi" class="panel">
+        <div class="panel-head">
+          <h2>Paesi</h2>
+          <div class="row">
+            <button id="btn-back-paesi" class="btn ghost" type="button">Torna a Configurazioni</button>
+            <button id="btn-nuovo-paese" class="btn primary" type="button">Nuovo paese</button>
+          </div>
+        </div>
+        <p id="paesi-errore" class="error" role="alert"></p>
+        <div id="paesi-griglia" class="paesi-griglia" role="group" aria-label="Paesi"></div>
+        <div class="paesi-pagine">
+          <button id="btn-paesi-indietro" class="btn ghost" type="button">&lt; INDIETRO</button>
+          <button id="btn-paesi-avanti" class="btn ghost" type="button">AVANTI &gt;</button>
+        </div>
+        <div class="row">
+          <button id="btn-modifica-paese" class="btn primary" type="button" disabled>Modifica</button>
+          <button id="btn-elimina-paese" class="btn danger" type="button" disabled>Elimina</button>
+        </div>
+        <dialog id="paesi-dialog" class="paesi-dialog" aria-labelledby="paesi-dialog-titolo">
+          <div class="paesi-dialog-testata">
+            <h2 id="paesi-dialog-titolo">Nuovo paese</h2>
+            <button id="btn-annulla-paese" class="paesi-annulla" type="button">ANNULLA</button>
+          </div>
+          <p id="paesi-dialog-testo" class="paesi-dialog-testo" hidden></p>
+          <div id="paesi-campi">
+            <button id="paesi-campo-nome" class="paesi-display" type="button" aria-pressed="true">Nome</button>
+            <button id="paesi-campo-codice" class="paesi-display" type="button" aria-pressed="false">Codice</button>
+          </div>
+          <div id="paesi-scorciatoie" class="paesi-scorciatoie"></div>
+          <div id="paesi-tastiera" class="paesi-tastiera"></div>
+          <p id="paesi-form-errore" class="error" role="alert"></p>
+          <div class="paesi-dialog-azioni">
+            <button id="btn-salva-paese" class="btn primary" type="button">SALVA</button>
+            <button id="btn-conferma-elimina-paese" class="btn danger" type="button" hidden>ELIMINA</button>
+          </div>
+        </dialog>
       </section>
 
       <!-- Reparti -->
@@ -1159,6 +1206,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261206-3"></script>
+<script type="module" src="/static/js/app.js?v=20261206-4"></script>
 </body>
 </html>

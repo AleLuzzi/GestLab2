@@ -20,6 +20,8 @@ import {
 
 let fornitori = [];
 let articoli = [];
+let paesi = [];
+let paesiErrore = "";
 let righeIngresso = [];
 let categoriaSelezionata = null;
 let articoliSelezionati = new Set();
@@ -29,6 +31,40 @@ let prossimoIdRiga = 1;
 const MOSTRA_DISEGNO_INGRESSO_KEY = "gestlab-ingresso-mostra-disegno";
 const MESSAGGIO_DOCUMENTO_DUPLICATO =
   "Esiste già un ingresso con la stessa data, lo stesso fornitore e lo stesso numero documento.";
+const LANCI_PAESE = [
+  {
+    input: "ingress-origine",
+    bottone: "ingress-origine-apri",
+    segnaposto: "Seleziona origine",
+    titolo: "Origine",
+    chiave: "paesi-origine",
+    multipla: false,
+  },
+  {
+    input: "ingress-paese-nascita",
+    bottone: "ingress-paese-nascita-apri",
+    segnaposto: "Seleziona paese di nascita",
+    titolo: "Paese di nascita",
+    chiave: "paesi-nascita",
+    multipla: false,
+  },
+  {
+    input: "ingress-paese-ingrasso",
+    bottone: "ingress-paese-ingrasso-apri",
+    segnaposto: "Seleziona paesi di allevamento",
+    titolo: "Paesi di allevamento",
+    chiave: "paesi-allevamento",
+    multipla: true,
+  },
+  {
+    input: "ingress-paese-macellazione",
+    bottone: "ingress-paese-macellazione-apri",
+    segnaposto: "Seleziona paese di macellazione",
+    titolo: "Paese di macellazione",
+    chiave: "paesi-macellazione",
+    multipla: false,
+  },
+];
 const ORDINE_CATEGORIE_INGRESSO = [
   "Bovino",
   "Vitello",
@@ -373,6 +409,76 @@ function selezionaCategoria(categoria) {
   }
 }
 
+function elementiPaesi() {
+  return paesi.map((paese) => ({
+    id: paese.nome,
+    etichetta: `${paese.nome} · ${paese.codice}`,
+  }));
+}
+
+function aggiornaLancioPaese(lancio) {
+  const bottone = $(lancio.bottone);
+  const input = $(lancio.input);
+  if (!bottone || !input) return;
+  const valore = input.value.trim();
+  if (paesiErrore || paesi.length === 0) {
+    bottone.disabled = true;
+    bottone.dataset.vuoto = "true";
+    bottone.textContent = paesiErrore || "Nessun paese configurato";
+    return;
+  }
+  bottone.disabled = false;
+  bottone.dataset.vuoto = String(!valore);
+  bottone.textContent = valore || lancio.segnaposto;
+}
+
+function aggiornaLanciPaesi() {
+  LANCI_PAESE.forEach(aggiornaLancioPaese);
+  const stesso = $("ingress-stesso-paese");
+  if (stesso) stesso.disabled = Boolean(paesiErrore) || paesi.length === 0;
+}
+
+function scriviPaese(lancio, valore) {
+  const input = $(lancio.input);
+  if (input) input.value = valore;
+  aggiornaLancioPaese(lancio);
+}
+
+async function scegliPaese(lancio) {
+  if (!paesi.length) return;
+  const attuale = $(lancio.input).value
+    .split(",")
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  const scelta = await apriSceltaModale({
+    titolo: lancio.titolo,
+    frequenzaChiave: lancio.chiave,
+    multipla: lancio.multipla,
+    selezionati: lancio.multipla ? attuale : [],
+    elementi: elementiPaesi(),
+  });
+  if (!scelta.confermata) return;
+  const valore = lancio.multipla ? scelta.ids.join(", ") : (scelta.id || "");
+  scriviPaese(lancio, valore);
+  aggiornaAnteprimaBovina();
+}
+
+async function scegliStessoPaese() {
+  if (!paesi.length) return;
+  const scelta = await apriSceltaModale({
+    titolo: "Nascita, allevamento e macellazione",
+    frequenzaChiave: "paesi-stesso",
+    elementi: elementiPaesi(),
+  });
+  if (!scelta.confermata || !scelta.id) return;
+  ["ingress-paese-nascita", "ingress-paese-ingrasso", "ingress-paese-macellazione"]
+    .forEach((input) => {
+      const lancio = LANCI_PAESE.find((voce) => voce.input === input);
+      scriviPaese(lancio, scelta.id);
+    });
+  aggiornaAnteprimaBovina();
+}
+
 function aggiornaCampiBovini() {
   const blocco = $("ingress-bovina");
   const campoOrigine = $("ingress-origine-campo");
@@ -434,8 +540,9 @@ async function caricaDatiIngresso() {
   caricamentoDati = Promise.allSettled([
     api("/api/v1/fornitori"),
     api("/api/v1/articoli"),
+    api("/api/v1/paesi"),
   ]).then((results) => {
-    const endpoints = ["fornitori", "articoli"];
+    const endpoints = ["fornitori", "articoli", "paesi"];
     const errors = [];
     results.forEach((result, index) => {
       if (result.status === "rejected") {
@@ -464,6 +571,14 @@ async function caricaDatiIngresso() {
       }
     }
     if (results[1].status === "fulfilled") articoli = results[1].value;
+    if (results[2].status === "fulfilled") {
+      paesi = results[2].value;
+      paesiErrore = "";
+    } else {
+      paesi = [];
+      paesiErrore = "Errore nel caricamento paesi";
+    }
+    aggiornaLanciPaesi();
 
     if (results[1].status === "fulfilled") {
       renderCategorie();
@@ -490,6 +605,7 @@ function azzeraCampiArticoloIngresso() {
   if ($("ingress-paese-nascita")) $("ingress-paese-nascita").value = "";
   if ($("ingress-paese-ingrasso")) $("ingress-paese-ingrasso").value = "";
   if ($("ingress-paese-macellazione")) $("ingress-paese-macellazione").value = "";
+  aggiornaLanciPaesi();
   $("ingress-note-lotto").value = "";
   $("ingress-tipo-data").value = "";
   $("ingress-data-lotto").value = "";
@@ -696,6 +812,11 @@ export function initIngressoMerce() {
   $("btn-reset-ingresso").addEventListener("click", azzeraIngresso);
   $("ingress-fornitore-apri").addEventListener("click", scegliFornitore);
   $("ingress-fornitore-apri").disabled = true;
+  LANCI_PAESE.forEach((lancio) => {
+    $(lancio.bottone)?.addEventListener("click", () => scegliPaese(lancio));
+  });
+  $("ingress-stesso-paese")?.addEventListener("click", scegliStessoPaese);
+  aggiornaLanciPaesi();
   $("btn-ingresso-step-1").addEventListener("click", async () => {
     pulisciErroreIntestazione();
     if (!$("ingress-fornitore").value) {

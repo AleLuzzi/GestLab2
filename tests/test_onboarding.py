@@ -17,6 +17,7 @@ from saas.schemas import OnboardingRichiesta
 from saas.services import onboarding
 from saas.services.onboarding import (
     CATEGORIE_MACELLERIA,
+    PAESI_MACELLERIA,
     TEMPLATE_MACELLERIA,
     OnboardingError,
 )
@@ -156,6 +157,7 @@ class OnboardingRepositoryTests(unittest.TestCase):
         sql_eseguite = " ".join(sql for sql, _ in cursor.statements)
         self.assertNotIn("INSERT INTO articoli", sql_eseguite)
         self.assertNotIn("INSERT INTO categorie", sql_eseguite)
+        self.assertNotIn("INSERT INTO paesi", sql_eseguite)
         self.assertEqual(conn.commits, 1)
         self.assertEqual(conn.rollbacks, 0)
 
@@ -172,6 +174,12 @@ class OnboardingRepositoryTests(unittest.TestCase):
                 nomi_inseriti.append(params[1])
                 id_per_nome[params[1]] = prossimo_id
         self.assertEqual(tuple(nomi_inseriti), CATEGORIE_MACELLERIA)
+        paesi = [
+            (params[1], params[2])
+            for sql, params in cursor.statements
+            if "INSERT INTO paesi" in sql
+        ]
+        self.assertEqual(tuple(paesi), PAESI_MACELLERIA)
 
         articoli = [
             params

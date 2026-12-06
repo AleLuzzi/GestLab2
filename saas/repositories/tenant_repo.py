@@ -41,12 +41,13 @@ def esegui_onboarding(
 
     ``articoli`` è una sequenza di tuple
     (codice, nome, nome_categoria, unita_misura, utilizzabile_come_input).
-    Se la sequenza non è vuota inserisce le categorie del catalogo macelleria
-    e collega ogni articolo con ``categoria_id``. Un nome fuori da quell'elenco
-    annulla la transazione. Non crea lotti né giacenze.
+    Se la sequenza non è vuota inserisce le categorie del catalogo macelleria,
+    i paesi Italia/IT, Germania/DE e Francia/FR, e collega ogni articolo con
+    ``categoria_id``. Un nome fuori da quell'elenco annulla la transazione.
+    Non crea lotti né giacenze.
     In caso di errore non resta un tenant parziale.
     """
-    from saas.services.onboarding import CATEGORIE_MACELLERIA
+    from saas.services.onboarding import CATEGORIE_MACELLERIA, PAESI_MACELLERIA
 
     with connection() as conn:
         cursor = conn.cursor()
@@ -81,6 +82,12 @@ def esegui_onboarding(
                         (tenant_id, nome_categoria),
                     )
                     id_per_nome[nome_categoria] = cursor.lastrowid
+                for nome_paese, codice_paese in PAESI_MACELLERIA:
+                    cursor.execute(
+                        "INSERT INTO paesi (tenant_id, nome, codice) "
+                        "VALUES (%s, %s, %s)",
+                        (tenant_id, nome_paese, codice_paese),
+                    )
                 for codice, nome_articolo, categoria, unita, come_input in articoli:
                     categoria_id = id_per_nome.get(categoria)
                     if categoria_id is None:

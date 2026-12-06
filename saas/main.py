@@ -28,7 +28,14 @@ from saas import auth, errori_operatore, osservabilita
 
 valida_hosting_gestito()
 osservabilita.avvia_error_tracking()
-from saas.repositories import audit_repo, categorie_repo, print_repo, tenant_repo, tracciabilita_repo
+from saas.repositories import (
+    audit_repo,
+    categorie_repo,
+    paesi_repo,
+    print_repo,
+    tenant_repo,
+    tracciabilita_repo,
+)
 from saas.services import export_tenant, login_guard, password_reset, sessioni
 from saas.services import vendite as vendite_service
 from saas.services.denominazione_bovina import DenominazioneBovinaNonCoerente
@@ -48,6 +55,9 @@ from saas.schemas import (
     CategoriaCreate,
     CategoriaOut,
     CategoriaUpdate,
+    PaeseCreate,
+    PaeseOut,
+    PaeseUpdate,
     PrintJobCreate,
     PrintJobOut,
     ProgressiviOut,
@@ -551,6 +561,65 @@ def elimina_categoria(
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     if not eliminata:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria non trovata")
+
+
+def _errore_paese_duplicato(exc):
+    raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
+# ------------------------------------------------------------------------- #
+#  Paesi
+# ------------------------------------------------------------------------- #
+
+@app.get("/api/v1/paesi", response_model=list[PaeseOut])
+def lista_paesi(user: dict = Depends(auth.get_current_user)):
+    """Elenco paesi del tenant corrente, ordinato per nome."""
+    return [
+        PaeseOut(id=paese["id"], nome=paese["nome"], codice=paese["codice"])
+        for paese in paesi_repo.lista_paesi(user["tenant_id"])
+    ]
+
+
+@app.post("/api/v1/paesi", response_model=PaeseOut, status_code=status.HTTP_201_CREATED)
+def crea_paese(
+    payload: PaeseCreate,
+    user: dict = Depends(auth.require_roles("admin", "operatore")),
+):
+    """Crea un paese nel tenant corrente."""
+    try:
+        paese = paesi_repo.crea_paese(user["tenant_id"], payload.nome, payload.codice)
+    except paesi_repo.PaeseDuplicato as exc:
+        _errore_paese_duplicato(exc)
+    return PaeseOut(id=paese["id"], nome=paese["nome"], codice=paese["codice"])
+
+
+@app.put("/api/v1/paesi/{paese_id}", response_model=PaeseOut)
+def aggiorna_paese(
+    paese_id: int,
+    payload: PaeseUpdate,
+    user: dict = Depends(auth.require_roles("admin", "operatore")),
+):
+    """Aggiorna nome o codice di un paese del tenant corrente."""
+    try:
+        paese = paesi_repo.aggiorna_paese(
+            user["tenant_id"], paese_id, payload.nome, payload.codice
+        )
+    except paesi_repo.PaeseDuplicato as exc:
+        _errore_paese_duplicato(exc)
+    if paese is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Paese non trovato")
+    return PaeseOut(id=paese["id"], nome=paese["nome"], codice=paese["codice"])
+
+
+@app.delete("/api/v1/paesi/{paese_id}", status_code=status.HTTP_204_NO_CONTENT)
+def elimina_paese(
+    paese_id: int,
+    user: dict = Depends(auth.require_roles("admin")),
+):
+    """Elimina un paese del tenant corrente."""
+    eliminato = paesi_repo.elimina_paese(user["tenant_id"], paese_id)
+    if not eliminato:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Paese non trovato")
 
 
 # ------------------------------------------------------------------------- #
