@@ -49,27 +49,29 @@
 
   <!-- Main app view -->
   <div id="view-app" class="view" style="display:none">
-    <header class="topbar">
-      <div class="brand">GestLab <span class="saas-badge">SaaS</span></div>
-      <div class="topbar-user">
-        <span id="user-email"></span>
-        <span id="user-role" class="role-badge"></span>
-        <button id="btn-tema-laboratorio" class="btn ghost" type="button" aria-pressed="false" title="Sfondo scuro per il tavolo inox">Laboratorio</button>
-        <button id="btn-logout" class="btn ghost">Esci</button>
-      </div>
-    </header>
+    <div class="app-navigation">
+      <header class="topbar">
+        <div class="brand">GestLab <span class="saas-badge">SaaS</span></div>
+        <div class="topbar-user">
+          <span id="user-email"></span>
+          <span id="user-role" class="role-badge"></span>
+          <button id="btn-tema-laboratorio" class="btn ghost" type="button" aria-pressed="false" title="Sfondo scuro per il tavolo inox">Laboratorio</button>
+          <button id="btn-logout" class="btn ghost">Esci</button>
+        </div>
+      </header>
 
-    <nav class="sidebar">
-      <button class="nav-item" data-view="home">Home</button>
-      <button class="nav-item" data-view="dashboard">Dashboard</button>
-      <button class="nav-item" data-view="ingresso-merce">Ingresso merce</button>
-      <button class="nav-item" data-view="vendite">Vendite</button>
-      <button class="nav-item" data-view="report">Documenti di Vendita</button>
-      <button class="nav-item" data-view="menu">Listino</button>
-      <button class="nav-item" data-view="tracciabilita">Tracciabilità</button>
-      <button class="nav-item" data-view="stampa">Stampa</button>
-      <button class="nav-item" data-view="printjobs">Coda stampa</button>
-    </nav>
+      <nav class="sidebar">
+        <button class="nav-item" data-view="home">Home</button>
+        <button class="nav-item" data-view="dashboard">Dashboard</button>
+        <button class="nav-item" data-view="ingresso-merce">Ingresso merce</button>
+        <button class="nav-item" data-view="vendite">Vendite</button>
+        <button class="nav-item" data-view="report">Documenti di Vendita</button>
+        <button class="nav-item" data-view="menu">Listino</button>
+        <button class="nav-item" data-view="tracciabilita">Tracciabilità</button>
+        <button class="nav-item" data-view="stampa">Stampa</button>
+        <button class="nav-item" data-view="printjobs">Coda stampa</button>
+      </nav>
+    </div>
 
     <main class="content">
       <!-- Landing post-login -->
