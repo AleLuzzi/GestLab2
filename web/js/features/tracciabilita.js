@@ -1,6 +1,7 @@
 import { api, apiGetBlob } from "../api/client.js";
 import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
+import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-2";
 
 let articoli = [];
 let lotti = [];
@@ -472,6 +473,25 @@ function configuraFormRicette() {
   });
 }
 
+function unitaQuantitaRiga(row) {
+  const scelta = row.querySelector('[data-field="unita_misura"]');
+  if (scelta?.value) return scelta.value;
+  const lottoId = row.querySelector('[data-field="lotto_id"]')?.value;
+  if (lottoId) {
+    return lottiDisponibili.find((lotto) => String(lotto.id) === lottoId)?.unita_misura || "kg";
+  }
+  const articoloId = row.querySelector('[data-field="articolo_id"]')?.value;
+  if (articoloId) {
+    return articoli.find((articolo) => String(articolo.id) === articoloId)?.unita_misura || "kg";
+  }
+  return "kg";
+}
+
+function unitaProdottoRicetta() {
+  const articolo = articoli.find((item) => String(item.id) === $("trace-recipe-product").value);
+  return articolo?.unita_misura || "kg";
+}
+
 function creaRiga(containerId, fields, selectOptions, removeLabel) {
   const row = document.createElement("div");
   row.className = "trace-line";
@@ -493,6 +513,9 @@ function creaRiga(containerId, fields, selectOptions, removeLabel) {
         input.inputMode = "decimal";
       }
       if (field.value !== undefined) input.value = field.value;
+      if (field.name === "quantita" && input.type === "number") {
+        collegaTastieraQuantita(input, { unita: () => unitaQuantitaRiga(row) });
+      }
     }
     label.appendChild(input);
     row.appendChild(label);
@@ -1714,6 +1737,9 @@ function configuraFormLavorazione() {
 }
 
 export function initTracciabilita() {
+  collegaTastieraQuantita($("trace-work-target-quantity"), { unita: "kg" });
+  collegaTastieraQuantita($("trace-recipe-yield"), { unita: unitaProdottoRicetta });
+  collegaTastieraQuantita($("trace-recipe-scrap"), { unita: unitaProdottoRicetta });
   document.querySelectorAll("[data-trace-tab]").forEach((button) => {
     button.addEventListener("click", () => attivaTab(button.dataset.traceTab));
   });

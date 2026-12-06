@@ -1064,6 +1064,66 @@ input[type="number"] {
   .articolo-button { min-height: 56px; padding: 10px 12px; }
 }
 
+.tastiera-quantita {
+  position: fixed;
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: min(520px, 100%);
+  max-height: 100dvh;
+  margin: 0 auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.28);
+}
+.tastiera-quantita::backdrop { background: rgba(0, 0, 0, 0.45); }
+.tastiera-display {
+  margin: 4px 0 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-3);
+  color: var(--peso);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tastiera-aiuto { margin: 0 0 12px; color: var(--text-dim); font-size: 14px; }
+.tastiera-incrementi,
+.tastiera-griglia {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tastiera-incrementi { margin-bottom: 8px; }
+.tastiera-tasto {
+  min-height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tastiera-tasto:active { background: color-mix(in srgb, var(--accent) 18%, var(--bg-3)); }
+.tastiera-incremento { min-height: 56px; font-size: 18px; }
+.tastiera-azione { font-size: 22px; color: var(--text-dim); }
+.tastiera-comandi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.tastiera-comandi .btn { width: 100%; min-height: 56px; font-size: 18px; }
+input[data-tastiera-quantita="collegato"] { cursor: pointer; }
+input[data-tastiera-quantita="collegato"]::-webkit-outer-spin-button,
+input[data-tastiera-quantita="collegato"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 @media (max-width: 560px) {
   .sales-checkout-actions { align-items: stretch; flex-direction: column; }
   .sales-checkout-actions .btn { min-height: 52px; width: 100%; }

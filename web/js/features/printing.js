@@ -1,6 +1,7 @@
 import { api, apiBlob } from "../api/client.js";
 import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
+import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-2";
 
 let labelDataRequest = 0;
 
@@ -228,6 +229,7 @@ export async function loadPrintJobs() {
 }
 
 export function initPrinting() {
+  collegaTastieraQuantita($("et-peso"), { unita: "kg" });
   document.querySelectorAll(".tab-btn").forEach((button) =>
     button.addEventListener("click", () => switchTab(button.dataset.tab)));
   $("btn-add-riga").addEventListener("click", addDdtRiga);

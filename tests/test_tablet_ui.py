@@ -29,7 +29,7 @@ class TabletUiTests(unittest.TestCase):
         self.assertIn("margin-left: 0", compatto)
         self.assertIn("position: sticky", compatto)
         navigazione = (ROOT / "web" / "js" / "core" / "navigation.js").read_text(encoding="utf-8")
-        for modulo in ("dashboard.js?v=20261129-6", "ingresso-merce.js?v=20261129-4", "vendite.js?v=20261129-6"):
+        for modulo in ("dashboard.js?v=20261129-6", "ingresso-merce.js?v=20261206-2", "vendite.js?v=20261206-2"):
             self.assertIn(modulo, app)
             self.assertIn(modulo, navigazione)
         self.assertIn("initTastieraVirtuale", app)
@@ -81,6 +81,42 @@ const misto = creaBufferScanner();
 misto.aggiungi('A', 1000);
 if (misto.aggiungi('B', 1010) !== true) process.exit(4);
 if (misto.aggiungi('C', 1200) !== false) process.exit(5);
+""".replace("MODULO", modulo)
+        risultato = subprocess.run(
+            [nodo, "--input-type=module", "-e", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            risultato.returncode,
+            0,
+            risultato.stderr or risultato.stdout,
+        )
+
+    def test_tastiera_quantita_in_grammi_e_incrementi(self):
+        tastiera = (ROOT / "web" / "js" / "core" / "tastiera.js").read_text(encoding="utf-8")
+        for atteso in ("+100 g", "+500 g", "+1 kg", "Ogni cifra è un grammo", "collegaTastieraQuantita"):
+            self.assertIn(atteso, tastiera)
+        nodo = shutil.which("node")
+        if nodo is None:
+            self.skipTest("Node non disponibile per la tastiera quantità")
+        modulo = (ROOT / "web" / "js" / "core" / "tastiera.js").as_uri()
+        script = """
+import { aggiungiCifra, cancellaCifra, formattaPesoDaGrammi, sommaUnita } from "MODULO";
+
+let grammi = 0;
+for (const cifra of [1, 2, 5, 0]) grammi = aggiungiCifra(grammi, cifra);
+if (grammi !== 1250 || formattaPesoDaGrammi(grammi) !== "1,250 kg") process.exit(1);
+grammi = sommaUnita(grammi, 100);
+if (formattaPesoDaGrammi(grammi) !== "1,350 kg") process.exit(2);
+grammi = sommaUnita(grammi, 500);
+if (formattaPesoDaGrammi(grammi) !== "1,850 kg") process.exit(3);
+grammi = sommaUnita(grammi, 1000);
+if (formattaPesoDaGrammi(grammi) !== "2,850 kg") process.exit(4);
+if (cancellaCifra(1250) !== 125 || formattaPesoDaGrammi(125) !== "0,125 kg") process.exit(5);
+if (aggiungiCifra(999, 9, 1000) !== 999) process.exit(6);
 """.replace("MODULO", modulo)
         risultato = subprocess.run(
             [nodo, "--input-type=module", "-e", script],

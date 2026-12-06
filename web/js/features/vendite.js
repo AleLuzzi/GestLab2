@@ -2,6 +2,7 @@ import { api } from "../api/client.js";
 import { accodaRicevuta, scaricaDdt } from "./report.js?v=20261128-2";
 import { $ } from "../core/dom.js";
 import { registraScanner } from "../core/scanner.js?v=20261121-5";
+import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-2";
 
 let lottiVendita = [];
 let listinoVendita = [];
@@ -527,6 +528,9 @@ async function selezionaArticoloDaScanner(codice) {
 }
 
 export function initVendite() {
+  collegaTastieraQuantita($("sales-quantity"), {
+    unita: () => lottoSelezionato()?.unita_misura || "kg",
+  });
   $("sales-date").value = dataLocaleISO();
   registraScanner((codice) => {
     if (!$("view-vendite").classList.contains("active") || !passoArticoliVisibile()) return false;

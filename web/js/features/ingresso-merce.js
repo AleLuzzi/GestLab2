@@ -1,6 +1,7 @@
 import { api } from "../api/client.js";
 import { $ } from "../core/dom.js";
 import { registraScanner } from "../core/scanner.js?v=20261121-5";
+import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-2";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
 import {
   categoriaUsaProfiloDisegno,
@@ -581,7 +582,17 @@ async function selezionaArticoloDaScanner(codice) {
   $("ingress-quantita").focus();
 }
 
+function unitaQuantitaIngresso() {
+  const unita = new Set(
+    articoli
+      .filter((articolo) => articoliSelezionati.has(String(articolo.id)))
+      .map((articolo) => String(articolo.unita_misura || "kg")),
+  );
+  return unita.size === 1 ? [...unita][0] : "kg";
+}
+
 export function initIngressoMerce() {
+  collegaTastieraQuantita($("ingress-quantita"), { unita: unitaQuantitaIngresso });
   const mostraDisegno = $("config-ingresso-mostra-disegno");
   mostraDisegno.checked = localStorage.getItem(MOSTRA_DISEGNO_INGRESSO_KEY) !== "false";
   mostraDisegno.addEventListener("change", () => {

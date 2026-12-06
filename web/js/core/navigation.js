@@ -3,14 +3,14 @@ import {
   loadArticoli, loadCategorie, loadDipendenti, loadFornitori, loadReparti,
 } from "../features/anagrafiche.js?v=20261128-7";
 import { loadDashboard } from "../features/dashboard.js?v=20261129-6";
-import { openIngressoMerce } from "../features/ingresso-merce.js?v=20261205-2";
+import { openIngressoMerce } from "../features/ingresso-merce.js?v=20261206-2";
 import { loadMenu } from "../features/menu.js?v=20261114-3";
-import { loadLabelLots, loadPrintJobs } from "../features/printing.js?v=20261129-6";
+import { loadLabelLots, loadPrintJobs } from "../features/printing.js?v=20261206-2";
 import { loadDatiOsa } from "../features/admin.js?v=20261121-1";
 import { loadProgressivi } from "../features/progressivi.js";
-import { loadTracciabilita } from "../features/tracciabilita.js?v=20261129-6";
+import { loadTracciabilita } from "../features/tracciabilita.js?v=20261206-2";
 import { loadReport } from "../features/report.js?v=20261128-2";
-import { loadVendite } from "../features/vendite.js?v=20261129-6";
+import { loadVendite } from "../features/vendite.js?v=20261206-2";
 
 function showLanding() {
   document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
