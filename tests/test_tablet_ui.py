@@ -97,26 +97,33 @@ if (misto.aggiungi('C', 1200) !== false) process.exit(5);
 
     def test_tastiera_quantita_in_grammi_e_incrementi(self):
         tastiera = (ROOT / "web" / "js" / "core" / "tastiera.js").read_text(encoding="utf-8")
-        for atteso in ("+100 g", "+500 g", "+1 kg", "Ogni cifra è un grammo", "collegaTastieraQuantita"):
+        for atteso in ("+100 g", "+500 g", "+1 kg", "Ogni cifra è un grammo", "collegaTastieraQuantita", 'data-azione="tre-zeri"'):
             self.assertIn(atteso, tastiera)
         nodo = shutil.which("node")
         if nodo is None:
             self.skipTest("Node non disponibile per la tastiera quantità")
         modulo = (ROOT / "web" / "js" / "core" / "tastiera.js").as_uri()
         script = """
-import { aggiungiCifra, cancellaCifra, formattaPesoDaGrammi, sommaUnita } from "MODULO";
+import { aggiungiCifra, aggiungiTreZeri, cancellaCifra, formattaPesoDaGrammi, sommaUnita } from "MODULO";
 
 let grammi = 0;
-for (const cifra of [1, 2, 5, 0]) grammi = aggiungiCifra(grammi, cifra);
-if (grammi !== 1250 || formattaPesoDaGrammi(grammi) !== "1,250 kg") process.exit(1);
+grammi = aggiungiCifra(grammi, 5);
+grammi = aggiungiTreZeri(grammi);
+if (grammi !== 5000 || formattaPesoDaGrammi(grammi) !== "5,000 kg") process.exit(1);
+grammi = aggiungiCifra(grammi, 1);
+grammi = aggiungiCifra(grammi, 2);
+grammi = aggiungiCifra(grammi, 5);
+grammi = aggiungiCifra(grammi, 0);
+if (grammi !== 51250 || formattaPesoDaGrammi(grammi) !== "51,250 kg") process.exit(2);
 grammi = sommaUnita(grammi, 100);
-if (formattaPesoDaGrammi(grammi) !== "1,350 kg") process.exit(2);
+if (formattaPesoDaGrammi(grammi) !== "51,350 kg") process.exit(3);
 grammi = sommaUnita(grammi, 500);
-if (formattaPesoDaGrammi(grammi) !== "1,850 kg") process.exit(3);
+if (formattaPesoDaGrammi(grammi) !== "51,850 kg") process.exit(4);
 grammi = sommaUnita(grammi, 1000);
-if (formattaPesoDaGrammi(grammi) !== "2,850 kg") process.exit(4);
-if (cancellaCifra(1250) !== 125 || formattaPesoDaGrammi(125) !== "0,125 kg") process.exit(5);
-if (aggiungiCifra(999, 9, 1000) !== 999) process.exit(6);
+if (formattaPesoDaGrammi(grammi) !== "52,850 kg") process.exit(5);
+if (cancellaCifra(1250) !== 125 || formattaPesoDaGrammi(125) !== "0,125 kg") process.exit(6);
+if (aggiungiCifra(999, 9, 1000) !== 999) process.exit(7);
+if (aggiungiTreZeri(1000, 999999) !== 1000) process.exit(8);
 """.replace("MODULO", modulo)
         risultato = subprocess.run(
             [nodo, "--input-type=module", "-e", script],

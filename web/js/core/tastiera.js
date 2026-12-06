@@ -18,6 +18,11 @@ export function aggiungiCifra(valore, cifra, massimo = MASSIMO_UNITA) {
   return successivo > massimo ? valore : successivo;
 }
 
+export function aggiungiTreZeri(valore, massimo = MASSIMO_UNITA) {
+  const successivo = valore * 1000;
+  return successivo > massimo ? valore : successivo;
+}
+
 export function cancellaCifra(valore) {
   return Math.floor(Math.max(0, Number(valore) || 0) / 10);
 }
@@ -106,6 +111,7 @@ function aggiornaDisplay() {
   else aiuto.textContent = "Ogni cifra sposta la virgola. Non serve il tasto separatore.";
   dialogo.querySelector("[data-tastiera-incrementi]").hidden =
     sessione.modalitaTesto || sessione.modo !== "kg";
+  dialogo.querySelector("[data-tastiera-zeri]").hidden = sessione.modalitaTesto;
 }
 
 function scriviCampo() {
@@ -180,6 +186,7 @@ function assicuratiDialogo() {
       <button type="button" class="tastiera-tasto" data-cifra="0">0</button>
       <button type="button" class="tastiera-tasto tastiera-azione" data-azione="cancella" aria-label="Cancella cifra">Canc</button>
     </div>
+    <button type="button" class="tastiera-tasto tastiera-zeri" data-tastiera-zeri data-azione="tre-zeri" aria-label="Aggiungi tre zeri">000</button>
     <div class="tastiera-comandi">
       <button type="button" class="btn ghost" data-azione="annulla">Annulla</button>
       <button type="button" class="btn primary" data-azione="conferma">Conferma</button>
@@ -204,6 +211,8 @@ function assicuratiDialogo() {
         Number(tasto.dataset.incremento),
         sessione.massimo,
       );
+    } else if (tasto.dataset.azione === "tre-zeri") {
+      sessione.unitaIntere = aggiungiTreZeri(sessione.unitaIntere, sessione.massimo);
     } else if (tasto.dataset.azione === "cancella") {
       if (sessione.modalitaTesto) sessione.testo = cancellaCarattereTesto(sessione.testo);
       else sessione.unitaIntere = cancellaCifra(sessione.unitaIntere);

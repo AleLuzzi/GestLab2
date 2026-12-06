@@ -316,6 +316,7 @@ function toggleSelezioneArticolo(id) {
   } else {
     articoliSelezionati.clear();
     articoliSelezionati.add(id);
+    $("ingress-quantita").value = "";
   }
   renderArticoli();
   $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
@@ -389,6 +390,7 @@ async function apriSceltaArticoli(disponibili) {
   if (!scelta.confermata || !scelta.id) return;
   articoliSelezionati.clear();
   articoliSelezionati.add(scelta.id);
+  $("ingress-quantita").value = "";
   renderArticoli();
   $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
   aggiornaAnteprimaBovina();
@@ -780,6 +782,7 @@ async function selezionaArticoloDaScanner(codice) {
   }
   articoliSelezionati.clear();
   articoliSelezionati.add(String(articolo.id));
+  $("ingress-quantita").value = "";
   renderCategorie();
   renderArticoli();
   aggiornaCampiBovini();
