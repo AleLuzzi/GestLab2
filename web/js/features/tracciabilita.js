@@ -1348,6 +1348,8 @@ function renderDettaglio(dettaglio) {
     fattiLotto.push(
       ["Codice di riferimento", dettaglio.codice_riferimento || "—"],
       ["Bollo del macello", dettaglio.bollo_macello || "—"],
+      ["Paese di sezionamento", dettaglio.paese_sezionamento || "—"],
+      ["Laboratorio di sezionamento", dettaglio.bollo_sezionamento || "—"],
       ["Data di macellazione", formattaData(dettaglio.data_macellazione)],
     );
   }

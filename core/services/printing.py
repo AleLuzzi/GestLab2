@@ -397,6 +397,8 @@ def genera_scheda_lotto_pdf(dettaglio, genealogia) -> bytes:
                 ("Età alla macellazione", dettaglio.get("indicazione_eta")),
                 ("Codice di riferimento", dettaglio.get("codice_riferimento")),
                 ("Bollo del macello", dettaglio.get("bollo_macello")),
+                ("Paese di sezionamento", dettaglio.get("paese_sezionamento")),
+                ("Laboratorio di sezionamento", dettaglio.get("bollo_sezionamento")),
                 ("Data di macellazione", dettaglio.get("data_macellazione")),
             )
             if voce[1]
@@ -515,7 +517,8 @@ def genera_etichetta_dymo_pdf(plu, prodotto, prezzo_kg="", ingredienti="",
                               codice="", lotto="", scadenza="", origine="",
                               allergeni=None, conservazione="", osa="",
                               peso="", indicazione_eta="", codice_riferimento="",
-                              bollo_macello="") -> bytes:
+                              bollo_macello="", paese_sezionamento="",
+                              bollo_sezionamento="") -> bytes:
     """Genera il PDF dell'etichetta DYMO (formato 54x101 mm).
 
     Integra i dati di lotto e scadenza necessari nel flusso di laboratorio.
@@ -568,11 +571,16 @@ def genera_etichetta_dymo_pdf(plu, prodotto, prezzo_kg="", ingredienti="",
         story.append(Paragraph(f"RIF. {escape(str(codice_riferimento))}", normal))
     if bollo_macello:
         story.append(Paragraph(f"MACELLO {escape(str(bollo_macello))}", normal))
+    if paese_sezionamento or bollo_sezionamento:
+        testo_sezionamento = " ".join(
+            parte for parte in (paese_sezionamento, bollo_sezionamento) if parte
+        )
+        story.append(Paragraph(f"SEZIONATO IN {escape(testo_sezionamento)}", normal))
     if indicazione_eta:
         story.append(Paragraph(escape(str(indicazione_eta)), normal))
     if origine:
         testo_origine = str(origine)
-        if testo_origine.startswith("Origine:") or testo_origine.startswith("Nato in:"):
+        if testo_origine.startswith(("Origine:", "Nato in:", "Allevato in:")):
             story.append(Paragraph(escape(testo_origine), normal))
         else:
             story.append(Paragraph(f"ORIGINE: {escape(testo_origine)}", normal))

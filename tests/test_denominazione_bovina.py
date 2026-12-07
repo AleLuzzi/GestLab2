@@ -15,6 +15,7 @@ from saas.services.denominazione_bovina import (
     identita_ereditata,
     identita_ingresso,
     nome_vendita,
+    origine_1337,
     testo_origine,
 )
 
@@ -28,6 +29,8 @@ def _campi(**overrides):
         "paese_ingrasso": "Italia",
         "paese_macellazione": "Italia",
         "data_macellazione": date(2026, 12, 1),
+        "paese_sezionamento": "Italia",
+        "bollo_sezionamento": "IT 002 CE",
     }
     base.update(overrides)
     return type("Campi", (), base)()
@@ -45,6 +48,8 @@ def _lotto(**overrides):
         "paese_ingrasso": "Italia",
         "paese_macellazione": "Italia",
         "data_macellazione": date(2026, 12, 1),
+        "paese_sezionamento": "Italia",
+        "bollo_sezionamento": "IT 002 CE",
     }
     base.update(overrides)
     return base
@@ -125,6 +130,7 @@ class DenominazioneBovinaTests(unittest.TestCase):
         self.assertEqual(ereditata["denominazione_vendita"], DENOMINAZIONE_VITELLONE)
         self.assertEqual(ereditata["codice_riferimento"], "LOTTO-1, LOTTO-2")
         self.assertEqual(ereditata["origine"], "Origine: Italia")
+        self.assertEqual(ereditata["bollo_sezionamento"], "IT 002 CE")
 
         with self.assertRaises(DenominazioneBovinaNonCoerente):
             identita_ereditata(
@@ -142,6 +148,77 @@ class DenominazioneBovinaTests(unittest.TestCase):
                 ["Suino"],
             )
         )
+
+    def test_sezionamento_obbligatorio_e_importazione_incompleta(self):
+        with self.assertRaises(DenominazioneBovinaNonCoerente):
+            identita_ingresso(
+                "Bovino",
+                _campi(categoria_bovina="A", bollo_sezionamento=""),
+                date(2026, 12, 3),
+            )
+        identita = identita_ingresso(
+            "Bovino",
+            _campi(
+                categoria_bovina="A",
+                importazione_incompleta=True,
+                codice_riferimento=None,
+                paese_nascita=None,
+                paese_ingrasso=None,
+                paese_sezionamento=None,
+                bollo_sezionamento=None,
+                paese_macellazione="Brasile",
+            ),
+            date(2026, 12, 3),
+        )
+        self.assertEqual(identita["origine"], "Origine: non UE. Macellato in: Brasile.")
+        self.assertIsNone(identita["codice_riferimento"])
+        self.assertIsNone(identita["paese_sezionamento"])
+        ereditata = identita_ereditata(
+            [_lotto(
+                codice_riferimento=None,
+                paese_nascita=None,
+                paese_ingrasso=None,
+                paese_macellazione="Brasile",
+                paese_sezionamento=None,
+                bollo_sezionamento=None,
+                origine="Origine: non UE. Macellato in: Brasile.",
+            )],
+            ["Bovino"],
+        )
+        self.assertEqual(ereditata["origine"], "Origine: non UE. Macellato in: Brasile.")
+        self.assertIsNone(ereditata["codice_riferimento"])
+
+    def test_origine_1337_allevato_macellato_e_origine_unica(self):
+        self.assertEqual(
+            origine_1337(_campi(
+                lotto_fornitore="LOTTO-1",
+                paese_ingrasso="più Stati membri dell'UE",
+                paese_macellazione="Italia",
+            )),
+            "Allevato in: più Stati membri dell'UE. Macellato in: Italia.",
+        )
+        self.assertEqual(
+            origine_1337(_campi(
+                lotto_fornitore="LOTTO-1",
+                paese_ingrasso="Italia",
+                paese_macellazione="Italia",
+                origine_unica=True,
+            )),
+            "Origine: Italia",
+        )
+        with self.assertRaises(DenominazioneBovinaNonCoerente):
+            origine_1337(_campi(
+                lotto_fornitore="",
+                paese_ingrasso="Italia",
+                paese_macellazione="Italia",
+            ))
+        with self.assertRaises(DenominazioneBovinaNonCoerente):
+            origine_1337(_campi(
+                lotto_fornitore="LOTTO-1",
+                paese_ingrasso="Francia",
+                paese_macellazione="Italia",
+                origine_unica=True,
+            ))
 
 
 if __name__ == "__main__":

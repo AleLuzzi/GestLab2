@@ -427,14 +427,20 @@ class IngressoTracciatoRigaCreate(ModelloAPI):
     paese_ingrasso: str | None = Field(default=None, max_length=255)
     paese_macellazione: str | None = Field(default=None, max_length=80)
     data_macellazione: date | None = None
+    paese_sezionamento: str | None = Field(default=None, max_length=80)
+    bollo_sezionamento: str | None = Field(default=None, max_length=32)
+    importazione_incompleta: bool = False
+    origine_unica: bool = False
 
     @field_validator(
         "categoria_bovina",
         "codice_riferimento",
         "bollo_macello",
+        "bollo_sezionamento",
         "paese_nascita",
         "paese_ingrasso",
         "paese_macellazione",
+        "paese_sezionamento",
         mode="before",
     )
     @classmethod

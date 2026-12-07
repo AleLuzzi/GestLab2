@@ -10,8 +10,8 @@ from core.repositories import soggetti as soggetti_repo
 from core.repositories.soggetti import FornitoreNonValido
 from saas.services.denominazione_bovina import (
     identita_ereditata,
-    identita_ingresso,
     nome_vendita,
+    origine_riga,
 )
 
 
@@ -1216,7 +1216,8 @@ def dettaglio_lotto(tenant_id, lotto_id):
             "l.note_lotto, l.data_tmc, a.prezzo_unitario, w.ricetta_id, "
             "l.categoria_bovina, l.denominazione_vendita, l.indicazione_eta, "
             "l.codice_riferimento, l.bollo_macello, l.paese_nascita, "
-            "l.paese_ingrasso, l.paese_macellazione, l.data_macellazione "
+            "l.paese_ingrasso, l.paese_macellazione, l.data_macellazione, "
+            "l.paese_sezionamento, l.bollo_sezionamento "
             "FROM lotti l "
             "JOIN articoli a ON a.tenant_id = l.tenant_id AND a.id = l.articolo_id "
             "LEFT JOIN documenti_ingresso d "
@@ -1261,6 +1262,8 @@ def dettaglio_lotto(tenant_id, lotto_id):
             "paese_ingrasso": _row_value(row, 33),
             "paese_macellazione": _row_value(row, 34),
             "data_macellazione": _row_value(row, 35),
+            "paese_sezionamento": _row_value(row, 36),
+            "bollo_sezionamento": _row_value(row, 37),
             "nome_vendita": (
                 nome_vendita(row[2], _row_value(row, 28))
                 if _row_value(row, 28)
@@ -1585,8 +1588,8 @@ def registra_ingresso(tenant_id, data, numero_ddt, fornitore_id, righe):
                 (tenant_id, *articolo_ids),
             )
             categorie = {row[0]: row[1] for row in cursor.fetchall()}
-            identita_righe = [
-                identita_ingresso(categorie.get(riga.articolo_id), riga, data)
+            origine_righe = [
+                origine_riga(categorie.get(riga.articolo_id), riga, data)
                 for riga in righe
             ]
 
@@ -1605,13 +1608,12 @@ def registra_ingresso(tenant_id, data, numero_ddt, fornitore_id, righe):
             documento_id = cursor.lastrowid
             lotti_creati = []
 
-            for riga, identita in zip(righe, identita_righe):
+            for riga, (identita, origine) in zip(righe, origine_righe):
                 numero = _prossimo_progressivo(cursor, tenant_id, "A")
                 codice = f"{numero}A"
                 data_scadenza = getattr(riga, "data_scadenza", None)
                 data_tmc = getattr(riga, "data_tmc", None)
                 lotto_fornitore = getattr(riga, "lotto_fornitore", None)
-                origine = identita["origine"] if identita else getattr(riga, "origine", None)
                 temperatura_ingresso = getattr(riga, "temperatura_ingresso", None)
                 note_lotto = getattr(riga, "note_lotto", None)
                 valori_identita = _valori_identita(identita)
@@ -1621,11 +1623,12 @@ def registra_ingresso(tenant_id, data, numero_ddt, fornitore_id, righe):
                     "data_creazione, data_scadenza, data_tmc, lotto_fornitore, origine, "
                     "categoria_bovina, denominazione_vendita, indicazione_eta, "
                     "codice_riferimento, bollo_macello, paese_nascita, paese_ingrasso, "
-                    "paese_macellazione, data_macellazione, "
+                    "paese_macellazione, data_macellazione, paese_sezionamento, "
+                    "bollo_sezionamento, "
                     "temperatura_ingresso, note_lotto, quantita_iniziale, quantita_disponibile, "
                     "unita_misura, documento_ingresso_id) "
                     "VALUES (%s, %s, 'A', %s, %s, %s, %s, %s, %s, %s, "
-                    "%s, %s, %s, %s, %s, %s, %s, %s, %s, "
+                    "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
                     "%s, %s, %s, %s, %s, %s)",
                     (
                         tenant_id,
@@ -1690,12 +1693,14 @@ def _lotto_bovino_da_riga(row):
         "paese_ingrasso": _row_value(row, 14),
         "paese_macellazione": _row_value(row, 15),
         "data_macellazione": _row_value(row, 16),
+        "paese_sezionamento": _row_value(row, 17),
+        "bollo_sezionamento": _row_value(row, 18),
     }
 
 
 def _valori_identita(identita):
     if not identita:
-        return (None,) * 9
+        return (None,) * 11
     return (
         identita["categoria_bovina"],
         identita["denominazione_vendita"],
@@ -1706,6 +1711,8 @@ def _valori_identita(identita):
         identita["paese_ingrasso"],
         identita["paese_macellazione"],
         identita["data_macellazione"],
+        identita["paese_sezionamento"],
+        identita["bollo_sezionamento"],
     )
 
 
@@ -1803,7 +1810,8 @@ def registra_lavorazione(
                 "l.data_scadenza, l.data_tmc, CURRENT_DATE, l.unita_misura, "
                 "c.nome, l.categoria_bovina, l.denominazione_vendita, l.indicazione_eta, "
                 "l.codice_riferimento, l.bollo_macello, l.paese_nascita, l.paese_ingrasso, "
-                "l.paese_macellazione, l.data_macellazione "
+                "l.paese_macellazione, l.data_macellazione, l.paese_sezionamento, "
+                "l.bollo_sezionamento "
                 "FROM lotti l JOIN articoli a "
                 "ON a.tenant_id = l.tenant_id AND a.id = l.articolo_id "
                 f"{_JOIN_CATEGORIE}"
@@ -1939,11 +1947,12 @@ def registra_lavorazione(
                     "data_creazione, data_scadenza, data_tmc, origine, "
                     "categoria_bovina, denominazione_vendita, indicazione_eta, "
                     "codice_riferimento, bollo_macello, paese_nascita, paese_ingrasso, "
-                    "paese_macellazione, data_macellazione, "
+                    "paese_macellazione, data_macellazione, paese_sezionamento, "
+                    "bollo_sezionamento, "
                     "quantita_iniziale, quantita_disponibile, "
                     "unita_misura, lavorazione_id) "
                     "VALUES (%s, %s, 'V', %s, %s, %s, %s, %s, %s, "
-                    "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                     (
                         tenant_id,
                         riga.articolo_id,

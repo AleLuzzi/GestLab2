@@ -137,6 +137,8 @@ class PrintAgent:
                     indicazione_eta=data.get("indicazione_eta", ""),
                     codice_riferimento=data.get("codice_riferimento", ""),
                     bollo_macello=data.get("bollo_macello", ""),
+                    paese_sezionamento=data.get("paese_sezionamento", ""),
+                    bollo_sezionamento=data.get("bollo_sezionamento", ""),
                     allergeni=data.get("allergeni", []),
                     conservazione=data.get("conservazione", ""),
                     osa=data.get("osa", ""),

@@ -438,6 +438,8 @@ CREATE TABLE IF NOT EXISTS `lotti` (
   `paese_ingrasso` varchar(255) DEFAULT NULL,
   `paese_macellazione` varchar(80) DEFAULT NULL,
   `data_macellazione` date DEFAULT NULL,
+  `paese_sezionamento` varchar(80) DEFAULT NULL,
+  `bollo_sezionamento` varchar(32) DEFAULT NULL,
   `temperatura_ingresso` decimal(6,2) DEFAULT NULL,
   `note_lotto` varchar(500) DEFAULT NULL,
   `quantita_iniziale` decimal(12,3) NOT NULL,
@@ -505,6 +507,20 @@ CREATE TABLE IF NOT EXISTS `lotti` (
       AND `paese_macellazione` IS NOT NULL
       AND `data_macellazione` IS NOT NULL
     )
+    OR (
+      `categoria_bovina` IS NOT NULL
+      AND `codice_riferimento` IS NULL
+      AND `bollo_macello` IS NOT NULL
+      AND `paese_nascita` IS NULL
+      AND `paese_ingrasso` IS NULL
+      AND `paese_macellazione` IS NOT NULL
+      AND `data_macellazione` IS NOT NULL
+      AND `origine` LIKE 'Origine: non UE%'
+    )
+  ),
+  CONSTRAINT `chk_lotti_sezionamento` CHECK (
+    (`paese_sezionamento` IS NULL AND `bollo_sezionamento` IS NULL)
+    OR (`paese_sezionamento` IS NOT NULL AND `bollo_sezionamento` IS NOT NULL)
   ),
   CONSTRAINT `fk_lotti_articolo` FOREIGN KEY (`tenant_id`, `articolo_id`)
     REFERENCES `articoli` (`tenant_id`, `id`) ON DELETE RESTRICT,

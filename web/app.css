@@ -394,7 +394,11 @@ input[type="number"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 18px;
 }
-.ingresso-bovina .ingresso-help { grid-column: 1 / -1; margin: 8px 0 0; }
+.ingresso-bovina .ingresso-help,
+.ingresso-bovina .ingresso-stesso-paese { grid-column: 1 / -1; }
+.ingresso-bovina .ingresso-help { margin: 8px 0 0; }
+.ingresso-bovina-completa { display: contents; }
+.ingresso-bovina-completa[hidden] { display: none; }
 .ingresso-header-fields input,
 .ingresso-header-fields select,
 .ingresso-metadata-fields input,
@@ -1009,7 +1013,8 @@ input[type="number"] {
   .sales-selection-fields label[for="sales-search"] { grid-column: 1 / -1; }
   .ingresso-header-fields,
   .ingresso-metadata-fields,
-  .ingresso-bovina { grid-template-columns: 1fr; }
+  .ingresso-bovina,
+  .ingresso-1337 { grid-template-columns: 1fr; }
   .ingresso-weight-row { grid-template-columns: 1fr 1fr; }
   .ingresso-weight-row label { grid-column: 1 / -1; margin-bottom: -8px; }
   .ingresso-weight-row .btn { grid-column: 1 / -1; margin-bottom: 0; }

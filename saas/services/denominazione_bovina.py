@@ -11,8 +11,14 @@ CATEGORIE_VITELLO = frozenset({"V"})
 CATEGORIE_ADULTO = frozenset({"A", "B", "C", "D", "E"})
 CATEGORIE_CARCASSA = CATEGORIE_VITELLO | frozenset({"Z"}) | CATEGORIE_ADULTO
 CATEGORIE_ARTICOLO_BOVINE = frozenset({"Vitello", "Bovino"})
+CATEGORIE_1337 = frozenset({"Suino", "Agnello", "Capretto", "Pollame"})
 CATEGORIE_CARNE = frozenset({"Vitello", "Bovino", "Suino", "Agnello"})
 CATEGORIE_OUTPUT_BOVINO = frozenset({"Vitello", "Bovino", "Preparato"})
+FORMULE_ALLEVAMENTO = (
+    "più Stati membri dell'UE",
+    "più paesi non UE",
+    "più paesi UE e non UE",
+)
 
 FRASE_VITELLO = "Età alla macellazione: fino a 8 mesi"
 FRASE_VITELLONE = "Età alla macellazione: da 8 a 12 mesi"
@@ -118,27 +124,52 @@ def identita_ingresso(categoria_articolo, campi, data_documento):
             "Vitellone e bovino adulto si registrano solo su un articolo Bovino."
         )
 
-    codice = _testo(getattr(campi, "codice_riferimento", None), 255)
     bollo = _testo(getattr(campi, "bollo_macello", None), 32)
-    if not codice or not bollo:
+    if not bollo:
         raise DenominazioneBovinaNonCoerente(
-            "Per vitello, vitellone e bovino adulto servono il codice di "
-            "riferimento e il bollo del macello."
+            "Indicare il numero di riconoscimento del macello."
+        )
+    macellazione = _paese_singolo(
+        getattr(campi, "paese_macellazione", None), "macellazione"
+    )
+    data_macellazione = _data_non_successiva(
+        getattr(campi, "data_macellazione", None), data_documento
+    )
+    if getattr(campi, "importazione_incompleta", False):
+        origine = f"Origine: non UE. Macellato in: {macellazione}."
+        _lunghezza_origine(origine)
+        return {
+            "categoria_bovina": lettera,
+            "denominazione_vendita": denominazione,
+            "indicazione_eta": frase,
+            "codice_riferimento": None,
+            "bollo_macello": bollo,
+            "paese_nascita": None,
+            "paese_ingrasso": None,
+            "paese_macellazione": macellazione,
+            "data_macellazione": data_macellazione,
+            "paese_sezionamento": None,
+            "bollo_sezionamento": None,
+            "origine": origine,
+        }
+
+    codice = _testo(getattr(campi, "codice_riferimento", None), 255)
+    if not codice:
+        raise DenominazioneBovinaNonCoerente(
+            "Indicare il codice di riferimento che collega la carne all'animale."
         )
     origine, nascita, ingrasso, macellazione = testo_origine(
         getattr(campi, "paese_nascita", None),
         getattr(campi, "paese_ingrasso", None),
         getattr(campi, "paese_macellazione", None),
     )
-    data_macellazione = _come_data(getattr(campi, "data_macellazione", None))
-    if data_macellazione is None:
+    paese_sezionamento = _paese_singolo(
+        getattr(campi, "paese_sezionamento", None), "sezionamento"
+    )
+    bollo_sezionamento = _testo(getattr(campi, "bollo_sezionamento", None), 32)
+    if not bollo_sezionamento:
         raise DenominazioneBovinaNonCoerente(
-            "Indicare la data di macellazione."
-        )
-    documento = _come_data(data_documento)
-    if documento is not None and data_macellazione > documento:
-        raise DenominazioneBovinaNonCoerente(
-            "La data di macellazione non può essere successiva alla data del documento."
+            "Indicare il numero di riconoscimento del laboratorio di sezionamento."
         )
     return {
         "categoria_bovina": lettera,
@@ -150,8 +181,53 @@ def identita_ingresso(categoria_articolo, campi, data_documento):
         "paese_ingrasso": ingrasso,
         "paese_macellazione": macellazione,
         "data_macellazione": data_macellazione,
+        "paese_sezionamento": paese_sezionamento,
+        "bollo_sezionamento": bollo_sezionamento,
         "origine": origine,
     }
+
+
+def origine_riga(categoria_articolo, campi, data_documento):
+    """Identità bovina e frase di origine da salvare sul lotto di ingresso."""
+    if categoria_articolo in CATEGORIE_1337:
+        return None, origine_1337(campi)
+    identita = identita_ingresso(categoria_articolo, campi, data_documento)
+    if identita:
+        return identita, identita["origine"]
+    origine = getattr(campi, "origine", None)
+    if isinstance(origine, str):
+        origine = origine.strip() or None
+    return None, origine
+
+
+def origine_1337(campi):
+    """Frase del regolamento 1337/2013 per suino, ovino, caprino e pollame."""
+    lotto = _testo(getattr(campi, "lotto_fornitore", None), 64)
+    if not lotto:
+        raise DenominazioneBovinaNonCoerente(
+            "Per suino, agnello, capretto e pollame serve il lotto del fornitore."
+        )
+    macellazione = _paese_singolo(
+        getattr(campi, "paese_macellazione", None), "macellazione"
+    )
+    if getattr(campi, "origine_unica", False):
+        allevamento = _paese_singolo(
+            getattr(campi, "paese_ingrasso", None), "allevamento"
+        )
+        if allevamento.casefold() != macellazione.casefold():
+            raise DenominazioneBovinaNonCoerente(
+                "Origine si usa solo se allevamento e macellazione sono lo stesso paese."
+            )
+        if allevamento in FORMULE_ALLEVAMENTO:
+            raise DenominazioneBovinaNonCoerente(
+                "L'origine unica non si applica a una formula di allevamento."
+            )
+        testo = f"Origine: {allevamento}"
+    else:
+        allevamento = _allevamento_1337(getattr(campi, "paese_ingrasso", None))
+        testo = f"Allevato in: {allevamento}. Macellato in: {macellazione}."
+    _lunghezza_origine(testo)
+    return testo
 
 
 def identita_ereditata(input_lotti, categorie_output):
@@ -173,7 +249,7 @@ def identita_ereditata(input_lotti, categorie_output):
     if len(chiavi) != 1:
         raise DenominazioneBovinaNonCoerente(
             "I lotti bovini in input non condividono categoria di carcassa, "
-            "Paesi, bollo del macello e data di macellazione."
+            "Paesi, bollo del macello, laboratorio di sezionamento e data di macellazione."
         )
 
     campione = bovini[0]
@@ -193,6 +269,28 @@ def identita_ereditata(input_lotti, categorie_output):
                 "della stessa classe o un preparato."
             )
 
+    incompleta = all(_importazione_incompleta(lotto) for lotto in bovini)
+    if incompleta:
+        macellazione = _paese_singolo(
+            campione.get("paese_macellazione"), "macellazione"
+        )
+        origine = f"Origine: non UE. Macellato in: {macellazione}."
+        _lunghezza_origine(origine)
+        return {
+            "categoria_bovina": lettera,
+            "denominazione_vendita": campione.get("denominazione_vendita"),
+            "indicazione_eta": campione.get("indicazione_eta") or None,
+            "codice_riferimento": None,
+            "bollo_macello": campione.get("bollo_macello"),
+            "paese_nascita": None,
+            "paese_ingrasso": None,
+            "paese_macellazione": macellazione,
+            "data_macellazione": _come_data(campione.get("data_macellazione")),
+            "paese_sezionamento": None,
+            "bollo_sezionamento": None,
+            "origine": origine,
+        }
+
     origine, nascita, ingrasso, macellazione = testo_origine(
         campione.get("paese_nascita"),
         campione.get("paese_ingrasso"),
@@ -210,6 +308,8 @@ def identita_ereditata(input_lotti, categorie_output):
         "paese_ingrasso": ingrasso,
         "paese_macellazione": macellazione,
         "data_macellazione": _come_data(campione.get("data_macellazione")),
+        "paese_sezionamento": campione.get("paese_sezionamento"),
+        "bollo_sezionamento": campione.get("bollo_sezionamento"),
         "origine": origine,
     }
 
@@ -294,8 +394,53 @@ def _chiave_identita(lotto):
         str(lotto.get("paese_nascita") or "").strip().casefold(),
         str(lotto.get("paese_ingrasso") or "").strip().casefold(),
         str(lotto.get("paese_macellazione") or "").strip().casefold(),
+        str(lotto.get("paese_sezionamento") or "").strip().casefold(),
+        str(lotto.get("bollo_sezionamento") or "").strip().casefold(),
         _come_data(lotto.get("data_macellazione")),
     )
+
+
+def _importazione_incompleta(lotto):
+    return bool(lotto.get("categoria_bovina")) and not str(
+        lotto.get("codice_riferimento") or ""
+    ).strip()
+
+
+def _data_non_successiva(valore, data_documento):
+    data_macellazione = _come_data(valore)
+    if data_macellazione is None:
+        raise DenominazioneBovinaNonCoerente(
+            "Indicare la data di macellazione."
+        )
+    documento = _come_data(data_documento)
+    if documento is not None and data_macellazione > documento:
+        raise DenominazioneBovinaNonCoerente(
+            "La data di macellazione non può essere successiva alla data del documento."
+        )
+    return data_macellazione
+
+
+def _lunghezza_origine(testo):
+    if len(testo) > _LUNGHEZZA_ORIGINE:
+        raise DenominazioneBovinaNonCoerente(
+            "Il testo di origine supera lo spazio disponibile sul lotto."
+        )
+
+
+def _allevamento_1337(valore):
+    testo = " ".join(str(valore or "").split())
+    if testo in FORMULE_ALLEVAMENTO:
+        return testo
+    parti = _paesi(valore)
+    if not parti:
+        raise DenominazioneBovinaNonCoerente(
+            "Indicare dove l'animale è stato allevato."
+        )
+    if any(parte in FORMULE_ALLEVAMENTO for parte in parti):
+        raise DenominazioneBovinaNonCoerente(
+            "La formula di allevamento non si unisce a un elenco di paesi."
+        )
+    return ", ".join(parti)
 
 
 def _unisci_codici(codici):

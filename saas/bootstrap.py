@@ -57,6 +57,8 @@ MIGRATION_ORDER = (
     "20261129_catalogo_agnello.sql",
     "20261203_quinto_quarto_bovino.sql",
     "20261203_denominazione_bovina.sql",
+    "20261206_paesi.sql",
+    "20261207_sezionamento_origine.sql",
 )
 
 
@@ -666,6 +668,18 @@ def _migrazione_gia_applicata(cursor, migrazione):
             "paese_macellazione",
             "data_macellazione",
         }.issubset(_colonne_tabella(cursor, "lotti"))
+
+    if migrazione == "20261206_paesi.sql":
+        return False
+
+    if migrazione == "20261207_sezionamento_origine.sql":
+        if not {"paese_sezionamento", "bollo_sezionamento"}.issubset(
+            _colonne_tabella(cursor, "lotti")
+        ):
+            return False
+        cursor.execute("SHOW CREATE TABLE `lotti`")
+        schema = cursor.fetchone()[1].upper()
+        return "CHK_LOTTI_SEZIONAMENTO" in schema
 
     if migrazione in (
         "20261129_catalogo_agnello.sql",

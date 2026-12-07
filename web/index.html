@@ -205,32 +205,55 @@
                 <input type="hidden" id="ingress-origine" />
               </label>
               <div id="ingress-bovina" class="ingresso-bovina" hidden>
-                <label for="ingress-categoria-bovina">Categoria di carcassa
-                  <select id="ingress-categoria-bovina"></select>
+                <label>Categoria di carcassa
+                  <button type="button" id="ingress-categoria-bovina-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona categoria</button>
+                  <select id="ingress-categoria-bovina" hidden tabindex="-1" aria-hidden="true"></select>
                 </label>
                 <label for="ingress-data-macellazione">Data di macellazione
                   <input type="date" id="ingress-data-macellazione" />
                 </label>
-                <label for="ingress-codice-riferimento">Codice di riferimento
-                  <input type="text" id="ingress-codice-riferimento" maxlength="255" autocomplete="off" />
-                </label>
                 <label for="ingress-bollo-macello">Bollo del macello
                   <input type="text" id="ingress-bollo-macello" maxlength="32" autocomplete="off" />
-                </label>
-                <label>Paese di nascita
-                  <button type="button" id="ingress-paese-nascita-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di nascita</button>
-                  <input type="hidden" id="ingress-paese-nascita" />
-                </label>
-                <label>Paesi di allevamento
-                  <button type="button" id="ingress-paese-ingrasso-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paesi di allevamento</button>
-                  <input type="hidden" id="ingress-paese-ingrasso" />
                 </label>
                 <label>Paese di macellazione
                   <button type="button" id="ingress-paese-macellazione-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di macellazione</button>
                   <input type="hidden" id="ingress-paese-macellazione" />
                 </label>
-                <button type="button" id="ingress-stesso-paese" class="btn primary ingresso-stesso-paese">Stesso paese per nascita, allevamento e macellazione</button>
+                <div id="ingress-bovina-completa" class="ingresso-bovina-completa">
+                  <label for="ingress-codice-riferimento">Codice di riferimento
+                    <input type="text" id="ingress-codice-riferimento" maxlength="255" autocomplete="off" />
+                  </label>
+                  <label>Paese di nascita
+                    <button type="button" id="ingress-paese-nascita-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di nascita</button>
+                    <input type="hidden" id="ingress-paese-nascita" />
+                  </label>
+                  <label>Paesi di allevamento
+                    <button type="button" id="ingress-paese-ingrasso-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paesi di allevamento</button>
+                    <input type="hidden" id="ingress-paese-ingrasso" />
+                  </label>
+                  <label>Paese di sezionamento
+                    <button type="button" id="ingress-paese-sezionamento-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di sezionamento</button>
+                    <input type="hidden" id="ingress-paese-sezionamento" />
+                  </label>
+                  <label for="ingress-bollo-sezionamento">Numero del laboratorio di sezionamento
+                    <input type="text" id="ingress-bollo-sezionamento" maxlength="32" autocomplete="off" />
+                  </label>
+                  <button type="button" id="ingress-stesso-paese" class="btn primary ingresso-stesso-paese">Stesso paese per nascita, allevamento e macellazione</button>
+                </div>
+                <button type="button" id="ingress-import-incompleto" class="btn ghost ingresso-stesso-paese" aria-pressed="false">Carne importata senza dati completi</button>
                 <p id="ingress-bovina-anteprima" class="ingresso-help" aria-live="polite"></p>
+              </div>
+              <div id="ingress-1337" class="ingresso-bovina" hidden>
+                <label>Allevato in
+                  <button type="button" id="ingress-allevato-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona dove è stato allevato</button>
+                  <input type="hidden" id="ingress-allevato" />
+                </label>
+                <label>Macellato in
+                  <button type="button" id="ingress-macellato-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di macellazione</button>
+                  <input type="hidden" id="ingress-macellato" />
+                </label>
+                <button type="button" id="ingress-origine-unica" class="btn primary ingresso-stesso-paese" aria-pressed="false">Origine unica: nato, allevato e macellato nello stesso paese</button>
+                <p id="ingress-1337-anteprima" class="ingresso-help" aria-live="polite"></p>
               </div>
               <label for="ingress-tipo-data">Tipo di data (se indicata)
                 <select id="ingress-tipo-data">
@@ -1210,6 +1233,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261207-2"></script>
+<script type="module" src="/static/js/app.js?v=20261207-3"></script>
 </body>
 </html>

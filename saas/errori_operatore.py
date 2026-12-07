@@ -29,6 +29,8 @@ _CAMPI = {
     "paese_nascita": "Paese di nascita",
     "paese_ingrasso": "Paese di allevamento",
     "paese_macellazione": "Paese di macellazione",
+    "paese_sezionamento": "Paese di sezionamento",
+    "bollo_sezionamento": "Laboratorio di sezionamento",
     "data_macellazione": "Data di macellazione",
     "temperatura": "Temperatura",
     "lotto_id": "Lotto",

@@ -1724,6 +1724,8 @@ def _dati_etichetta(payload: EtichettaCreate, user: dict):
         indicazione_eta = lotto_dati.get("indicazione_eta") or ""
         codice_riferimento = lotto_dati.get("codice_riferimento") or ""
         bollo_macello = lotto_dati.get("bollo_macello") or ""
+        paese_sezionamento = lotto_dati.get("paese_sezionamento") or ""
+        bollo_sezionamento = lotto_dati.get("bollo_sezionamento") or ""
         dati_etichetta = lotto_dati.get("dati_etichetta") or {}
         if not override_ingredienti:
             ingredienti = dati_etichetta.get("ingredienti", "")
@@ -1741,6 +1743,8 @@ def _dati_etichetta(payload: EtichettaCreate, user: dict):
         indicazione_eta = ""
         codice_riferimento = ""
         bollo_macello = ""
+        paese_sezionamento = ""
+        bollo_sezionamento = ""
 
     return {
         "plu": plu,
@@ -1754,6 +1758,8 @@ def _dati_etichetta(payload: EtichettaCreate, user: dict):
         "indicazione_eta": indicazione_eta,
         "codice_riferimento": codice_riferimento,
         "bollo_macello": bollo_macello,
+        "paese_sezionamento": paese_sezionamento,
+        "bollo_sezionamento": bollo_sezionamento,
         "allergeni": allergeni,
         "conservazione": conservazione,
         "osa": osa,

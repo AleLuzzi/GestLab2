@@ -1493,9 +1493,9 @@ class TracciabilitaTests(unittest.TestCase):
                 "Italia, suino",
             ),
         )
-        self.assertEqual(insert_params[9:18], (None,) * 9)
+        self.assertEqual(insert_params[9:20], (None,) * 11)
         self.assertEqual(
-            insert_params[18:20],
+            insert_params[20:22],
             (Decimal("2.50"), "Bio; razza: esempio"),
         )
 

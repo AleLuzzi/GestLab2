@@ -22,8 +22,44 @@ const FRASI = {
   E: ["Bovino adulto", ""],
 };
 
+export const FORMULE_ALLEVAMENTO = [
+  "più Stati membri dell'UE",
+  "più paesi non UE",
+  "più paesi UE e non UE",
+];
+
 export function categoriaRichiedeIdentitaBovina(categoria) {
   return categoria === "Vitello" || categoria === "Bovino";
+}
+
+export function categoriaRichiedeIdentita1337(categoria) {
+  return ["Suino", "Agnello", "Capretto", "Pollame"].includes(categoria);
+}
+
+export function testoOrigine1337({ allevato, macellato, origineUnica }) {
+  const macellazione = paeseSingolo(macellato);
+  if (origineUnica) {
+    const paese = paeseSingolo(allevato) || macellazione;
+    return paese ? `Origine: ${paese}` : "";
+  }
+  const allevamento = testoAllevamento(allevato);
+  if (allevamento && macellazione) {
+    return `Allevato in: ${allevamento}. Macellato in: ${macellazione}.`;
+  }
+  if (allevamento) return `Allevato in: ${allevamento}.`;
+  if (macellazione) return `Macellato in: ${macellazione}.`;
+  return "";
+}
+
+export function testoImportNonUe(paeseMacellazione) {
+  const paese = paeseSingolo(paeseMacellazione);
+  return paese ? `Origine: non UE. Macellato in: ${paese}.` : "Origine: non UE";
+}
+
+function testoAllevamento(valore) {
+  const testo = String(valore || "").trim().replace(/\s+/g, " ");
+  if (FORMULE_ALLEVAMENTO.includes(testo)) return testo;
+  return paesi(valore).join(", ");
 }
 
 export function denominazioneDaCategoria(categoria) {
