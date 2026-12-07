@@ -3,7 +3,7 @@ import { $ } from "../core/dom.js";
 import { registraScanner } from "../core/scanner.js?v=20261121-5";
 import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-3";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
-import { apriSceltaModale } from "../core/scelta-modale.js?v=20261206-3";
+import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";
 import {
   categoriaUsaProfiloDisegno,
   quartoBovinoPerCodice,

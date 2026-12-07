@@ -1,6 +1,7 @@
-/** Scheletro unico per le scelte a pulsanti: griglia fissa, filtro A-Z, niente scroll. */
+/** Scheletro unico per le scelte a pulsanti: griglia fissa, filtro QWERTY, niente scroll. */
 
-const LETTERE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+import { alCambioTastiera, montaTastieraQwerty } from "./qwerty.js?v=20261207-2";
+
 const PER_PAGINA = 12;
 const ABITUALI = 8;
 const PREFISSO_FREQUENZA = "gestlab-frequenza-scelta:";
@@ -109,15 +110,8 @@ function assicuratiDialog() {
   const alfabeto = document.createElement("div");
   alfabeto.className = "scelta-alfabeto";
   alfabeto.setAttribute("role", "group");
-  alfabeto.setAttribute("aria-label", "Filtro alfabetico");
-  LETTERE.forEach((lettera) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "scelta-lettera";
-    tasto.dataset.lettera = lettera;
-    tasto.textContent = lettera;
-    alfabeto.appendChild(tasto);
-  });
+  alfabeto.setAttribute("aria-label", "Filtro lettere");
+  montaTastieraQwerty(alfabeto, { classeTasto: "scelta-lettera" });
   filtri.append(lato, alfabeto);
 
   const stato = document.createElement("p");
@@ -317,3 +311,10 @@ export function apriSceltaModale(opzioni) {
     finestra.showModal();
   });
 }
+
+alCambioTastiera(() => {
+  const alfabeto = dialog?.querySelector(".scelta-alfabeto");
+  if (!alfabeto) return;
+  montaTastieraQwerty(alfabeto, { classeTasto: "scelta-lettera" });
+  if (sessione) disegnaScelta();
+});

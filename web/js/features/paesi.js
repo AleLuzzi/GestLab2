@@ -2,9 +2,9 @@
 
 import { api } from "../api/client.js";
 import { $ } from "../core/dom.js";
+import { alCambioTastiera, montaTastieraQwerty } from "../core/qwerty.js?v=20261207-2";
 
 const PER_PAGINA = 12;
-const LETTERE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const SEMI = [
   { nome: "Italia", codice: "IT" },
   { nome: "Germania", codice: "DE" },
@@ -216,35 +216,42 @@ async function confermaElimina() {
 }
 
 function costruisciTastiera() {
-  const tastiera = $("paesi-tastiera");
-  LETTERE.forEach((lettera) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "paesi-tasto";
-    tasto.textContent = lettera;
-    tasto.addEventListener("click", () => aggiungiCarattere(lettera));
-    tastiera.appendChild(tasto);
-  });
-  [
-    { testo: "SPAZIO", inserisce: " " },
-    { testo: "-", inserisce: "-" },
-    { testo: "'", inserisce: "'" },
-    { testo: "CANC", cancella: true },
-  ].forEach((voce) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "paesi-tasto paesi-tasto-largo";
-    tasto.textContent = voce.testo;
-    tasto.addEventListener("click", () => {
-      if (voce.cancella) cancellaCarattere();
-      else if (campo === "nome") aggiungiCarattere(voce.inserisce);
-    });
-    tastiera.appendChild(tasto);
+  montaTastieraQwerty($("paesi-tastiera"), {
+    classeTasto: "paesi-tasto",
+    onLettera: (lettera) => aggiungiCarattere(lettera),
+    tastiExtra: [
+      {
+        testo: "SPAZIO",
+        classe: "qwerty-spazio",
+        onClick: () => {
+          if (campo === "nome") aggiungiCarattere(" ");
+        },
+      },
+      {
+        testo: "-",
+        onClick: () => {
+          if (campo === "nome") aggiungiCarattere("-");
+        },
+      },
+      {
+        testo: "'",
+        onClick: () => {
+          if (campo === "nome") aggiungiCarattere("'");
+        },
+      },
+      {
+        testo: "CANC",
+        classe: "qwerty-canc",
+        ariaLabel: "Cancella carattere",
+        onClick: () => cancellaCarattere(),
+      },
+    ],
   });
 }
 
 export function initPaesi() {
   costruisciTastiera();
+  alCambioTastiera(costruisciTastiera);
   $("btn-nuovo-paese").addEventListener("click", apriNuovo);
   $("btn-modifica-paese").addEventListener("click", apriModifica);
   $("btn-elimina-paese").addEventListener("click", apriElimina);
