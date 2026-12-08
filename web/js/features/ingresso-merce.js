@@ -1,6 +1,7 @@
 import { api } from "../api/client.js";
 import { $ } from "../core/dom.js";
 import { registraScanner } from "../core/scanner.js?v=20261121-5";
+import { alCambioTastiera, montaTastieraQwerty } from "../core/qwerty.js?v=20261207-2";
 import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-3";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
 import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";
@@ -1070,6 +1071,232 @@ async function selezionaArticoloDaScanner(codice) {
   $("ingress-quantita").focus();
 }
 
+const MASSIMO_RECENTI_TESTO = 6;
+let dialogTesto = null;
+let sessioneTesto = null;
+let ignoraFocusTestoFino = 0;
+
+function normalizzaTestoTastiera(valore, massimo = 64) {
+  return String(valore ?? "")
+    .toLocaleUpperCase("it")
+    .replace(/[^A-Z0-9/-]/g, "")
+    .slice(0, massimo);
+}
+
+function leggiTestiRecenti(chiave, massimo) {
+  try {
+    const dati = JSON.parse(localStorage.getItem(chiave) || "[]");
+    if (!Array.isArray(dati)) return [];
+    return dati
+      .map((voce) => normalizzaTestoTastiera(voce, massimo))
+      .filter(Boolean)
+      .slice(0, MASSIMO_RECENTI_TESTO);
+  } catch {
+    return [];
+  }
+}
+
+function registraTestoRecente(chiave, valore, massimo) {
+  const pulito = normalizzaTestoTastiera(valore, massimo);
+  if (!pulito) return;
+  const recenti = [pulito, ...leggiTestiRecenti(chiave, massimo).filter((voce) => voce !== pulito)]
+    .slice(0, MASSIMO_RECENTI_TESTO);
+  try {
+    localStorage.setItem(chiave, JSON.stringify(recenti));
+  } catch {
+    /* il testo resta nel campo anche se l'elenco non si salva */
+  }
+}
+
+function aggiornaDisplayTesto() {
+  const display = dialogTesto?.querySelector("[data-testo-display]");
+  if (!display || !sessioneTesto) return;
+  const vuoto = !sessioneTesto.testo;
+  display.textContent = vuoto ? sessioneTesto.titolo : sessioneTesto.testo;
+  display.dataset.vuoto = String(vuoto);
+}
+
+function aggiungiCarattereTesto(carattere) {
+  if (!sessioneTesto || sessioneTesto.testo.length >= sessioneTesto.massimo) return;
+  sessioneTesto.testo += carattere;
+  aggiornaDisplayTesto();
+}
+
+function costruisciTastieraTesto() {
+  const contenitore = dialogTesto?.querySelector("[data-testo-tastiera]");
+  if (!contenitore) return;
+  montaTastieraQwerty(contenitore, {
+    classeTasto: "paesi-tasto",
+    onLettera: (lettera) => aggiungiCarattereTesto(lettera),
+    tastiExtra: [
+      { testo: "-", onClick: () => aggiungiCarattereTesto("-") },
+      { testo: "/", onClick: () => aggiungiCarattereTesto("/") },
+      {
+        testo: "C",
+        ariaLabel: "Cancella tutto",
+        onClick: () => {
+          if (!sessioneTesto) return;
+          sessioneTesto.testo = "";
+          aggiornaDisplayTesto();
+        },
+      },
+      {
+        testo: "CANC",
+        classe: "qwerty-canc",
+        ariaLabel: "Cancella carattere",
+        onClick: () => {
+          if (!sessioneTesto) return;
+          sessioneTesto.testo = sessioneTesto.testo.slice(0, -1);
+          aggiornaDisplayTesto();
+        },
+      },
+    ],
+  });
+  const cifre = document.createElement("div");
+  cifre.className = "qwerty-riga";
+  cifre.dataset.riga = "extra";
+  "1234567890".split("").forEach((cifra) => {
+    const tasto = document.createElement("button");
+    tasto.type = "button";
+    tasto.className = "paesi-tasto";
+    tasto.textContent = cifra;
+    tasto.addEventListener("click", () => aggiungiCarattereTesto(cifra));
+    cifre.appendChild(tasto);
+  });
+  const extra = contenitore.querySelector('[data-riga="extra"]');
+  if (extra) contenitore.insertBefore(cifre, extra);
+  else contenitore.appendChild(cifre);
+}
+
+function disegnaTestiRecenti() {
+  const contenitore = dialogTesto.querySelector("[data-testo-recenti]");
+  contenitore.replaceChildren();
+  const recenti = leggiTestiRecenti(sessioneTesto.chiave, sessioneTesto.massimo);
+  contenitore.hidden = recenti.length === 0;
+  recenti.forEach((testo) => {
+    const tasto = document.createElement("button");
+    tasto.type = "button";
+    tasto.className = "paesi-scorciatoia";
+    tasto.textContent = testo;
+    tasto.addEventListener("click", () => {
+      sessioneTesto.testo = testo;
+      chiudiTastieraTesto(true);
+    });
+    contenitore.appendChild(tasto);
+  });
+}
+
+function chiudiTastieraTesto(conferma) {
+  if (!dialogTesto?.open || !sessioneTesto) return;
+  ignoraFocusTestoFino = Date.now() + 500;
+  const { input, chiave, massimo } = sessioneTesto;
+  if (conferma && input) {
+    const valore = normalizzaTestoTastiera(sessioneTesto.testo, massimo);
+    input.value = valore;
+    if (valore) registraTestoRecente(chiave, valore, massimo);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  input?.blur();
+  dialogTesto.close();
+}
+
+function assicuratiDialogTesto() {
+  if (dialogTesto) return dialogTesto;
+  const dialog = document.createElement("dialog");
+  dialog.className = "paesi-dialog lotto-modale";
+  dialog.setAttribute("aria-labelledby", "tastiera-testo-titolo");
+
+  const testata = document.createElement("div");
+  testata.className = "paesi-dialog-testata";
+  const titolo = document.createElement("h2");
+  titolo.id = "tastiera-testo-titolo";
+  const annulla = document.createElement("button");
+  annulla.type = "button";
+  annulla.className = "paesi-annulla";
+  annulla.textContent = "ANNULLA";
+  annulla.addEventListener("click", () => chiudiTastieraTesto(false));
+  testata.append(titolo, annulla);
+
+  const display = document.createElement("p");
+  display.className = "paesi-display";
+  display.dataset.testoDisplay = "";
+  display.dataset.vuoto = "true";
+  display.setAttribute("aria-live", "polite");
+
+  const recenti = document.createElement("div");
+  recenti.className = "paesi-scorciatoie";
+  recenti.dataset.testoRecenti = "";
+  recenti.hidden = true;
+
+  const tastiera = document.createElement("div");
+  tastiera.dataset.testoTastiera = "";
+
+  const azioni = document.createElement("div");
+  azioni.className = "paesi-dialog-azioni";
+  const conferma = document.createElement("button");
+  conferma.type = "button";
+  conferma.className = "btn primary";
+  conferma.textContent = "Conferma";
+  conferma.addEventListener("click", () => chiudiTastieraTesto(true));
+  azioni.appendChild(conferma);
+
+  dialog.append(testata, display, recenti, tastiera, azioni);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    chiudiTastieraTesto(false);
+  });
+  document.body.appendChild(dialog);
+  dialogTesto = dialog;
+  costruisciTastieraTesto();
+  alCambioTastiera(costruisciTastieraTesto);
+  return dialog;
+}
+
+function apriTastieraTesto(input, opzioni) {
+  const dialog = assicuratiDialogTesto();
+  if (dialog.open) return;
+  const massimo = input.maxLength > 0 ? input.maxLength : 64;
+  sessioneTesto = {
+    input,
+    titolo: opzioni.titolo,
+    chiave: opzioni.chiaveRecenti,
+    massimo,
+    testo: normalizzaTestoTastiera(input.value, massimo),
+  };
+  dialog.querySelector("#tastiera-testo-titolo").textContent = opzioni.titolo;
+  aggiornaDisplayTesto();
+  disegnaTestiRecenti();
+  dialog.showModal();
+}
+
+function collegaTastieraTesto(input, opzioni) {
+  if (!input || input.dataset.tastieraTesto === "collegato") return;
+  input.dataset.tastieraTesto = "collegato";
+  input.readOnly = true;
+  input.inputMode = "none";
+  input.autocomplete = "off";
+  input.setAttribute("aria-haspopup", "dialog");
+  input.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+  });
+  input.addEventListener("pointerup", (event) => {
+    event.preventDefault();
+    apriTastieraTesto(input, opzioni);
+  });
+  input.addEventListener("focus", () => {
+    if (Date.now() < ignoraFocusTestoFino) {
+      input.blur();
+      return;
+    }
+    apriTastieraTesto(input, opzioni);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") return;
+    event.preventDefault();
+  });
+}
+
 function unitaQuantitaIngresso() {
   const unita = new Set(
     articoli
@@ -1080,6 +1307,14 @@ function unitaQuantitaIngresso() {
 }
 
 export function initIngressoMerce() {
+  collegaTastieraTesto($("ingress-lotto-fornitore"), {
+    titolo: "Lotto fornitore",
+    chiaveRecenti: "gestlab-lotti-fornitore-recenti",
+  });
+  collegaTastieraTesto($("ingress-bollo-macello"), {
+    titolo: "Bollo del macello",
+    chiaveRecenti: "gestlab-bolli-macello-recenti",
+  });
   collegaTastieraQuantita($("ingress-ddt"), { modalita: "testo" });
   collegaTastieraQuantita($("ingress-quantita"), { unita: unitaQuantitaIngresso });
   const mostraDisegno = $("config-ingresso-mostra-disegno");

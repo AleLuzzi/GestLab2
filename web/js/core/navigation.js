@@ -3,7 +3,7 @@ import {
   loadArticoli, loadCategorie, loadDipendenti, loadFornitori, loadReparti,
 } from "../features/anagrafiche.js?v=20261128-7";
 import { loadDashboard } from "../features/dashboard.js?v=20261129-6";
-import { openIngressoMerce } from "../features/ingresso-merce.js?v=20261208-1";
+import { openIngressoMerce } from "../features/ingresso-merce.js?v=20261208-3";
 import { loadCategorieCarcassa } from "../features/categorie-carcassa.js?v=20261208-1";
 import { loadPaesi } from "../features/paesi.js?v=20261207-2";
 import { loadMenu } from "../features/menu.js?v=20261114-3";

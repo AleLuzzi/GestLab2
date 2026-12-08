@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261208-1" />
+  <link rel="stylesheet" href="/static/app.css?v=20261208-3" />
 </head>
 <body>
   <!-- Login view -->
@@ -202,7 +202,7 @@
             <div id="ingress-articoli" class="articoli-list" aria-label="Articoli disponibili"></div>
             <div class="ingresso-metadata-fields">
               <label for="ingress-lotto-fornitore">Lotto fornitore (se indicato)
-                <input type="text" id="ingress-lotto-fornitore" maxlength="64" autocomplete="off" />
+                <input type="text" id="ingress-lotto-fornitore" maxlength="64" autocomplete="off" inputmode="none" readonly placeholder="Tocca per inserire" aria-haspopup="dialog" />
               </label>
               <label id="ingress-origine-campo">Origine (se indicata)
                 <button type="button" id="ingress-origine-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona origine</button>
@@ -217,7 +217,7 @@
                   <input type="date" id="ingress-data-macellazione" />
                 </label>
                 <label for="ingress-bollo-macello">Bollo del macello
-                  <input type="text" id="ingress-bollo-macello" maxlength="32" autocomplete="off" />
+                  <input type="text" id="ingress-bollo-macello" maxlength="32" autocomplete="off" inputmode="none" readonly placeholder="Tocca per inserire" aria-haspopup="dialog" />
                 </label>
                 <label>Paese di macellazione
                   <button type="button" id="ingress-paese-macellazione-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di macellazione</button>
@@ -1275,6 +1275,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261208-1"></script>
+<script type="module" src="/static/js/app.js?v=20261208-3"></script>
 </body>
 </html>

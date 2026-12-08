@@ -1285,6 +1285,24 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
 }
 .qwerty-riga[data-riga="extra"] > .qwerty-spazio { flex: 4 1 0; }
 .qwerty-riga[data-riga="extra"] > .qwerty-canc { flex: 2 1 0; }
+#ingress-lotto-fornitore,
+#ingress-bollo-macello {
+  min-height: 70px;
+  font-size: 28px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lotto-modale .paesi-display {
+  min-height: 88px;
+  font-size: 40px;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+.lotto-modale .paesi-scorciatoia {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .scelta-stato {
   position: absolute;
   width: 1px;
