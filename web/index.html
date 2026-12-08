@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261207-2" />
+  <link rel="stylesheet" href="/static/app.css?v=20261208-1" />
 </head>
 <body>
   <!-- Login view -->
@@ -118,6 +118,10 @@
           <button class="config-card" data-view="categorie" type="button">
             <span class="config-icon">📦</span>
             <span class="config-name">Categorie</span>
+          </button>
+          <button class="config-card" data-view="categorie-carcassa" type="button">
+            <span class="config-icon">🥩</span>
+            <span class="config-name">Categorie carcassa</span>
           </button>
           <button class="config-card" data-view="paesi" type="button">
             <span class="config-icon">🌍</span>
@@ -667,6 +671,44 @@
           <div class="paesi-dialog-azioni">
             <button id="btn-salva-paese" class="btn primary" type="button">SALVA</button>
             <button id="btn-conferma-elimina-paese" class="btn danger" type="button" hidden>ELIMINA</button>
+          </div>
+        </dialog>
+      </section>
+
+      <section id="view-categorie-carcassa" class="panel">
+        <div class="panel-head">
+          <h2>Categorie carcassa</h2>
+          <div class="row">
+            <button id="btn-back-categorie-carcassa" class="btn ghost" type="button">Torna a Configurazioni</button>
+            <button id="btn-nuova-carcassa" class="btn primary" type="button">Nuova categoria</button>
+          </div>
+        </div>
+        <p id="carcassa-errore" class="error" role="alert"></p>
+        <div id="carcassa-griglia" class="paesi-griglia" role="group" aria-label="Categorie di carcassa"></div>
+        <div class="paesi-pagine">
+          <button id="btn-carcassa-indietro" class="btn ghost" type="button">&lt; INDIETRO</button>
+          <button id="btn-carcassa-avanti" class="btn ghost" type="button">AVANTI &gt;</button>
+        </div>
+        <div class="carcassa-azioni">
+          <button id="btn-modifica-carcassa" class="btn primary" type="button" disabled>Modifica</button>
+          <button id="btn-attiva-carcassa" class="btn ghost" type="button" disabled>Attiva</button>
+          <button id="btn-elimina-carcassa" class="btn danger" type="button" disabled>Elimina</button>
+        </div>
+        <dialog id="carcassa-dialog" class="paesi-dialog" aria-labelledby="carcassa-dialog-titolo">
+          <div class="paesi-dialog-testata">
+            <h2 id="carcassa-dialog-titolo">Nuova categoria</h2>
+            <button id="btn-annulla-carcassa" class="paesi-annulla" type="button">ANNULLA</button>
+          </div>
+          <p id="carcassa-dialog-testo" class="paesi-dialog-testo" hidden></p>
+          <div id="carcassa-campi">
+            <button id="carcassa-campo-etichetta" class="paesi-display" type="button" aria-pressed="true">Etichetta</button>
+          </div>
+          <div id="carcassa-scorciatoie" class="paesi-scorciatoie"></div>
+          <div id="carcassa-tastiera" class="paesi-tastiera"></div>
+          <p id="carcassa-form-errore" class="error" role="alert"></p>
+          <div class="paesi-dialog-azioni">
+            <button id="btn-salva-carcassa" class="btn primary" type="button">SALVA</button>
+            <button id="btn-conferma-elimina-carcassa" class="btn danger" type="button" hidden>ELIMINA</button>
           </div>
         </dialog>
       </section>
@@ -1233,6 +1275,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261207-3"></script>
+<script type="module" src="/static/js/app.js?v=20261208-1"></script>
 </body>
 </html>

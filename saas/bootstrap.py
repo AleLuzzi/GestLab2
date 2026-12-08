@@ -59,6 +59,7 @@ MIGRATION_ORDER = (
     "20261203_denominazione_bovina.sql",
     "20261206_paesi.sql",
     "20261207_sezionamento_origine.sql",
+    "20261208_categorie_carcassa.sql",
 )
 
 
@@ -669,7 +670,10 @@ def _migrazione_gia_applicata(cursor, migrazione):
             "data_macellazione",
         }.issubset(_colonne_tabella(cursor, "lotti"))
 
-    if migrazione == "20261206_paesi.sql":
+    if migrazione in (
+        "20261206_paesi.sql",
+        "20261208_categorie_carcassa.sql",
+    ):
         return False
 
     if migrazione == "20261207_sezionamento_origine.sql":

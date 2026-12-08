@@ -1,12 +1,13 @@
 import { initAuth } from "./core/auth.js?v=20261114-4";
-import { initNavigation } from "./core/navigation.js?v=20261207-2";
+import { initNavigation } from "./core/navigation.js?v=20261208-1";
 import { initScanner } from "./core/scanner.js?v=20261121-5";
 import { initTastieraVirtuale } from "./core/tastiera.js?v=20261206-3";
 import { initPreferenzaTastiera } from "./core/qwerty.js?v=20261207-2";
 import { initAdmin } from "./features/admin.js?v=20261121-1";
 import { initAnagrafiche } from "./features/anagrafiche.js?v=20261128-7";
 import { initDashboard } from "./features/dashboard.js?v=20261129-6";
-import { initIngressoMerce } from "./features/ingresso-merce.js?v=20261207-3";
+import { initCategorieCarcassa } from "./features/categorie-carcassa.js?v=20261208-1";
+import { initIngressoMerce } from "./features/ingresso-merce.js?v=20261208-1";
 import { initPaesi } from "./features/paesi.js?v=20261207-2";
 import { initMenu } from "./features/menu.js?v=20261114-3";
 import { initPrinting } from "./features/printing.js?v=20261206-2";
@@ -43,6 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initDashboard();
   initAnagrafiche();
   initIngressoMerce();
+  initCategorieCarcassa();
   initPaesi();
   initPrinting();
   initProgressivi();

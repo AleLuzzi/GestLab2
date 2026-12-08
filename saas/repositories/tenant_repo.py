@@ -8,6 +8,7 @@ Il modulo appartiene al package ``saas.repositories``.
 import mysql.connector
 
 from core.db import connection
+from saas.repositories.categorie_carcassa_repo import CATALOGO
 
 
 class CategoriaCatalogoSconosciuta(Exception):
@@ -66,6 +67,13 @@ def esegui_onboarding(
                 ),
             )
             tenant_id = cursor.lastrowid
+            for codice, etichetta, categoria_articolo in CATALOGO:
+                cursor.execute(
+                    "INSERT INTO categorie_carcassa "
+                    "(tenant_id, codice, etichetta, categoria_articolo) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (tenant_id, codice, etichetta, categoria_articolo),
+                )
             cursor.execute(
                 "INSERT INTO utenti "
                 "(tenant_id, email, password_hash, ruolo, attivo) "

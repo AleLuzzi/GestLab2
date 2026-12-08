@@ -8,6 +8,7 @@ from core.audit import registra
 from core.db import connection
 from core.repositories import soggetti as soggetti_repo
 from core.repositories.soggetti import FornitoreNonValido
+from saas.repositories.categorie_carcassa_repo import lettera_attiva
 from saas.services.denominazione_bovina import (
     identita_ereditata,
     nome_vendita,
@@ -26,6 +27,10 @@ class ArticoloNonTrovato(Exception):
 
 class DocumentoIngressoDuplicato(Exception):
     """Documento già registrato per la stessa data, fornitore e numero."""
+
+
+class CategoriaCarcassaNonAttiva(Exception):
+    """La lettera di carcassa non esiste nel tenant oppure è disattivata."""
 
 
 class LottoNonTrovato(Exception):
@@ -1556,6 +1561,19 @@ def _documento_ingresso_duplicato(cursor, tenant_id, data, numero_ddt, fornitore
     return cursor.fetchone() is not None
 
 
+def _verifica_categorie_carcassa_attive(cursor, tenant_id, righe, categorie):
+    """Un ingresso bovino accetta solo una lettera presente e attiva nel tenant."""
+    for riga in righe:
+        categoria = categorie.get(riga.articolo_id)
+        lettera = getattr(riga, "categoria_bovina", None)
+        if categoria not in ("Vitello", "Bovino") or not lettera:
+            continue
+        if not lettera_attiva(cursor, tenant_id, str(lettera).strip().upper()):
+            raise CategoriaCarcassaNonAttiva(
+                "La categoria di carcassa scelta non è attiva."
+            )
+
+
 def registra_ingresso(tenant_id, data, numero_ddt, fornitore_id, righe):
     """Registra un documento e crea un lotto A distinto per ogni sua riga."""
     with connection() as conn:
@@ -1588,6 +1606,7 @@ def registra_ingresso(tenant_id, data, numero_ddt, fornitore_id, righe):
                 (tenant_id, *articolo_ids),
             )
             categorie = {row[0]: row[1] for row in cursor.fetchall()}
+            _verifica_categorie_carcassa_attive(cursor, tenant_id, righe, categorie)
             origine_righe = [
                 origine_riga(categorie.get(riga.articolo_id), riga, data)
                 for riga in righe

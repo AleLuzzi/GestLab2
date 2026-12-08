@@ -30,6 +30,7 @@ valida_hosting_gestito()
 osservabilita.avvia_error_tracking()
 from saas.repositories import (
     audit_repo,
+    categorie_carcassa_repo,
     categorie_repo,
     paesi_repo,
     print_repo,
@@ -52,6 +53,9 @@ from saas.schemas import (
     MessaggioResponse,
     PasswordDimenticataRequest,
     PasswordReimpostaRequest,
+    CategoriaCarcassaCreate,
+    CategoriaCarcassaOut,
+    CategoriaCarcassaUpdate,
     CategoriaCreate,
     CategoriaOut,
     CategoriaUpdate,
@@ -622,6 +626,90 @@ def elimina_paese(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Paese non trovato")
 
 
+def _errore_categoria_carcassa(exc):
+    raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
+def _categoria_carcassa_out(categoria):
+    return CategoriaCarcassaOut(
+        id=categoria["id"],
+        codice=categoria["codice"],
+        etichetta=categoria["etichetta"],
+        categoria_articolo=categoria["categoria_articolo"],
+        attivo=categoria["attivo"],
+    )
+
+
+# ------------------------------------------------------------------------- #
+#  Categorie di carcassa
+# ------------------------------------------------------------------------- #
+
+@app.get("/api/v1/categorie-carcassa", response_model=list[CategoriaCarcassaOut])
+def lista_categorie_carcassa(user: dict = Depends(auth.get_current_user)):
+    """Elenco categorie di carcassa del tenant, anche quelle disattivate."""
+    return [
+        _categoria_carcassa_out(categoria)
+        for categoria in categorie_carcassa_repo.lista_categorie_carcassa(
+            user["tenant_id"]
+        )
+    ]
+
+
+@app.post(
+    "/api/v1/categorie-carcassa",
+    response_model=CategoriaCarcassaOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def crea_categoria_carcassa(
+    payload: CategoriaCarcassaCreate,
+    user: dict = Depends(auth.require_roles("admin", "operatore")),
+):
+    """Ricrea una lettera ufficiale mancante nel tenant corrente."""
+    try:
+        categoria = categorie_carcassa_repo.crea_categoria_carcassa(
+            user["tenant_id"], payload.codice, payload.etichetta
+        )
+    except categorie_carcassa_repo.CategoriaCarcassaDuplicata as exc:
+        _errore_categoria_carcassa(exc)
+    except categorie_carcassa_repo.CodiceCarcassaNonAmmesso as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    return _categoria_carcassa_out(categoria)
+
+
+@app.put(
+    "/api/v1/categorie-carcassa/{categoria_id}",
+    response_model=CategoriaCarcassaOut,
+)
+def aggiorna_categoria_carcassa(
+    categoria_id: int,
+    payload: CategoriaCarcassaUpdate,
+    user: dict = Depends(auth.require_roles("admin", "operatore")),
+):
+    """Aggiorna etichetta o flag di una categoria di carcassa del tenant."""
+    categoria = categorie_carcassa_repo.aggiorna_categoria_carcassa(
+        user["tenant_id"], categoria_id, payload.etichetta, payload.attivo
+    )
+    if categoria is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria di carcassa non trovata")
+    return _categoria_carcassa_out(categoria)
+
+
+@app.delete(
+    "/api/v1/categorie-carcassa/{categoria_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def elimina_categoria_carcassa(
+    categoria_id: int,
+    user: dict = Depends(auth.require_roles("admin")),
+):
+    """Elimina una categoria di carcassa del tenant corrente."""
+    eliminata = categorie_carcassa_repo.elimina_categoria_carcassa(
+        user["tenant_id"], categoria_id
+    )
+    if not eliminata:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria di carcassa non trovata")
+
+
 # ------------------------------------------------------------------------- #
 #  Articoli
 # ------------------------------------------------------------------------- #
@@ -1165,6 +1253,8 @@ def registra_ingresso_tracciato(
             "e lo stesso numero documento.",
         ) from error
     except DenominazioneBovinaNonCoerente as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    except tracciabilita_repo.CategoriaCarcassaNonAttiva as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     except Exception as error:
         riferimento = uuid.uuid4().hex

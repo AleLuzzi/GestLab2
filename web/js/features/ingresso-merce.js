@@ -16,15 +16,17 @@ import {
   denominazioneDaCategoria,
   FORMULE_ALLEVAMENTO,
   nomeVendita,
-  opzioniCategoriaBovina,
   testoImportNonUe,
   testoOrigine,
   testoOrigine1337,
 } from "./denominazione-bovina.js?v=20261207-3";
 
+const ORDINE_CARCASSA = ["V", "Z", "A", "B", "C", "D", "E"];
+
 let fornitori = [];
 let articoli = [];
 let paesi = [];
+let categorieCarcassa = [];
 let paesiErrore = "";
 let righeIngresso = [];
 let categoriaSelezionata = null;
@@ -491,6 +493,31 @@ function aggiornaLanciPaesi() {
   if (importata) importata.disabled = senzaPaesi;
 }
 
+function opzioniCarcassaAttive(categoria) {
+  return categorieCarcassa
+    .filter((voce) => voce.attivo && voce.categoria_articolo === categoria)
+    .slice()
+    .sort((a, b) => ORDINE_CARCASSA.indexOf(a.codice) - ORDINE_CARCASSA.indexOf(b.codice))
+    .map((voce) => ({
+      value: voce.codice,
+      label: `${voce.codice} — ${voce.etichetta}`,
+    }));
+}
+
+async function ricaricaCategorieCarcassa() {
+  try {
+    categorieCarcassa = await api("/api/v1/categorie-carcassa");
+  } catch (error) {
+    categorieCarcassa = [];
+    const box = $("ingress-load-error");
+    const messaggio = `Impossibile caricare categorie carcassa: ${error.message}`;
+    if (box && !box.textContent.includes("categorie carcassa")) {
+      box.textContent = box.textContent ? `${box.textContent} ${messaggio}` : messaggio;
+    }
+  }
+  if (categoriaRichiedeIdentitaBovina(categoriaSelezionata)) aggiornaCampiBovini();
+}
+
 function aggiornaLancioCategoria() {
   const bottone = $("ingress-categoria-bovina-apri");
   const select = $("ingress-categoria-bovina");
@@ -561,7 +588,7 @@ function aggiornaCampiBovini() {
     const select = $("ingress-categoria-bovina");
     const precedente = select.value;
     select.replaceChildren();
-    opzioniCategoriaBovina(categoriaSelezionata).forEach((opzione) => {
+    opzioniCarcassaAttive(categoriaSelezionata).forEach((opzione) => {
       const option = document.createElement("option");
       option.value = opzione.value;
       option.textContent = opzione.label;
@@ -580,7 +607,7 @@ async function scegliCategoriaBovina() {
   const scelta = await apriSceltaModale({
     titolo: "Categoria di carcassa",
     frequenzaChiave: `categoria-bovina:${categoriaSelezionata || "bovino"}`,
-    elementi: opzioniCategoriaBovina(categoriaSelezionata).map((opzione) => ({
+    elementi: opzioniCarcassaAttive(categoriaSelezionata).map((opzione) => ({
       id: opzione.value,
       etichetta: opzione.label,
     })),
@@ -747,8 +774,9 @@ async function caricaDatiIngresso() {
     api("/api/v1/fornitori"),
     api("/api/v1/articoli"),
     api("/api/v1/paesi"),
+    api("/api/v1/categorie-carcassa"),
   ]).then((results) => {
-    const endpoints = ["fornitori", "articoli", "paesi"];
+    const endpoints = ["fornitori", "articoli", "paesi", "categorie carcassa"];
     const errors = [];
     results.forEach((result, index) => {
       if (result.status === "rejected") {
@@ -784,6 +812,7 @@ async function caricaDatiIngresso() {
       paesi = [];
       paesiErrore = "Errore nel caricamento paesi";
     }
+    categorieCarcassa = results[3].status === "fulfilled" ? results[3].value : [];
     aggiornaLanciPaesi();
 
     if (results[1].status === "fulfilled") {
@@ -997,7 +1026,11 @@ export function openIngressoMerce() {
     button.classList.toggle("active", button.dataset.view === "ingresso-merce"));
   if (!$("ingress-data").value) $("ingress-data").value = dataLocaleISO();
   aggiornaRiepilogo();
-  caricaDatiIngresso();
+  const primaVolta = !datiCaricati && !caricamentoDati;
+  const pronto = caricaDatiIngresso();
+  if (!primaVolta) {
+    pronto.then(() => ricaricaCategorieCarcassa());
+  }
 }
 
 async function selezionaArticoloDaScanner(codice) {

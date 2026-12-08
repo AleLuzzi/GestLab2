@@ -273,6 +273,66 @@ class PaeseOut(ModelloAPI):
 
 
 # ------------------------------------------------------------------------- #
+#  Categorie di carcassa
+# ------------------------------------------------------------------------- #
+
+CODICI_CARCASSA = frozenset({"V", "Z", "A", "B", "C", "D", "E"})
+
+
+def _normalizza_codice_carcassa(value):
+    if value is None:
+        return None
+    value = value.strip().upper()
+    if value not in CODICI_CARCASSA:
+        raise ValueError(
+            "Categoria di carcassa non ammessa. Usare V, Z, A, B, C, D o E."
+        )
+    return value
+
+
+def _normalizza_etichetta_carcassa(value):
+    if value is None:
+        return None
+    value = " ".join(value.split())
+    if not value:
+        raise ValueError("L'etichetta della categoria di carcassa non puo' essere vuota")
+    return value
+
+
+class CategoriaCarcassaCreate(ModelloAPI):
+    codice: str = Field(..., min_length=1, max_length=8)
+    etichetta: str = Field(..., min_length=1, max_length=80)
+
+    @field_validator("codice")
+    @classmethod
+    def normalizza_codice(cls, value):
+        return _normalizza_codice_carcassa(value)
+
+    @field_validator("etichetta")
+    @classmethod
+    def normalizza_etichetta(cls, value):
+        return _normalizza_etichetta_carcassa(value)
+
+
+class CategoriaCarcassaUpdate(ModelloAPI):
+    etichetta: str | None = Field(default=None, max_length=80)
+    attivo: bool | None = None
+
+    @field_validator("etichetta")
+    @classmethod
+    def normalizza_etichetta(cls, value):
+        return _normalizza_etichetta_carcassa(value)
+
+
+class CategoriaCarcassaOut(ModelloAPI):
+    id: int
+    codice: str
+    etichetta: str
+    categoria_articolo: str
+    attivo: bool
+
+
+# ------------------------------------------------------------------------- #
 #  Articoli e ingressi tracciati
 # ------------------------------------------------------------------------- #
 

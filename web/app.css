@@ -1391,7 +1391,23 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   margin-top: 8px;
   font-size: 20px;
 }
-#view-paesi .btn { min-height: 65px; font-size: 18px; }
+#view-paesi .btn, #view-categorie-carcassa .btn { min-height: 65px; font-size: 18px; }
+.carcassa-azioni {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.paesi-voce.carcassa-voce {
+  min-height: 90px;
+  font-size: 20px;
+}
+.paesi-voce.carcassa-voce.spenta { opacity: 0.55; }
+.carcassa-stato {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
 .paesi-griglia {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

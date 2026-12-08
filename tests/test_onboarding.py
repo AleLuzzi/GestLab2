@@ -133,7 +133,7 @@ class OnboardingRepositoryTests(unittest.TestCase):
     def test_empty_catalog_creates_tenant_osa_and_admin_in_one_transaction(self):
         esito, cursor, conn = self._esegui(())
 
-        self.assertEqual(esito, {"tenant_id": 1, "utente_id": 2, "articoli": 0})
+        self.assertEqual(esito, {"tenant_id": 1, "utente_id": 9, "articoli": 0})
         tenant_sql, tenant_params = cursor.statements[0]
         self.assertIn("INSERT INTO tenant", tenant_sql)
         self.assertIn("osa_ragione_sociale", tenant_sql)
@@ -148,7 +148,7 @@ class OnboardingRepositoryTests(unittest.TestCase):
                 "12345678901",
             ),
         )
-        utente_sql, utente_params = cursor.statements[1]
+        utente_sql, utente_params = cursor.statements[8]
         self.assertIn("INSERT INTO utenti", utente_sql)
         self.assertEqual(
             utente_params,
@@ -156,7 +156,15 @@ class OnboardingRepositoryTests(unittest.TestCase):
         )
         sql_eseguite = " ".join(sql for sql, _ in cursor.statements)
         self.assertNotIn("INSERT INTO articoli", sql_eseguite)
-        self.assertNotIn("INSERT INTO categorie", sql_eseguite)
+        self.assertNotIn("INSERT INTO categorie (", sql_eseguite)
+        self.assertEqual(
+            sum(
+                1
+                for sql, _params in cursor.statements
+                if "INSERT INTO categorie_carcassa" in sql
+            ),
+            7,
+        )
         self.assertNotIn("INSERT INTO paesi", sql_eseguite)
         self.assertEqual(conn.commits, 1)
         self.assertEqual(conn.rollbacks, 0)
@@ -170,7 +178,7 @@ class OnboardingRepositoryTests(unittest.TestCase):
         for sql, params in cursor.statements:
             if sql.lstrip().upper().startswith("INSERT"):
                 prossimo_id += 1
-            if "INSERT INTO categorie" in sql:
+            if "INSERT INTO categorie (" in sql:
                 nomi_inseriti.append(params[1])
                 id_per_nome[params[1]] = prossimo_id
         self.assertEqual(tuple(nomi_inseriti), CATEGORIE_MACELLERIA)
@@ -247,7 +255,7 @@ class OnboardingRepositoryTests(unittest.TestCase):
         self.assertEqual(conn.commits, 0)
         self.assertEqual(conn.rollbacks, 1)
         self.assertIn("INSERT INTO tenant", cursor.statements[0][0])
-        self.assertIn("INSERT INTO utenti", cursor.statements[1][0])
+        self.assertIn("INSERT INTO utenti", cursor.statements[8][0])
 
     def test_categoria_fuori_elenco_annulla_la_transazione(self):
         cursor = FakeCursor()
@@ -276,7 +284,7 @@ class OnboardingRepositoryTests(unittest.TestCase):
         nomi = [
             params[1]
             for sql, params in cursor.statements
-            if "INSERT INTO categorie" in sql
+            if "INSERT INTO categorie (" in sql
         ]
         self.assertEqual(tuple(nomi), CATEGORIE_MACELLERIA)
         self.assertNotIn(
