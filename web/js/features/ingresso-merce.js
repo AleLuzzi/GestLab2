@@ -1315,6 +1315,10 @@ export function initIngressoMerce() {
     titolo: "Bollo del macello",
     chiaveRecenti: "gestlab-bolli-macello-recenti",
   });
+  collegaTastieraTesto($("ingress-codice-riferimento"), {
+    titolo: "Codice di riferimento",
+    chiaveRecenti: "gestlab-codici-riferimento-recenti",
+  });
   collegaTastieraQuantita($("ingress-ddt"), { modalita: "testo" });
   collegaTastieraQuantita($("ingress-quantita"), { unita: unitaQuantitaIngresso });
   const mostraDisegno = $("config-ingresso-mostra-disegno");
