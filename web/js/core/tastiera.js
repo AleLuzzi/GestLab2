@@ -18,6 +18,11 @@ export function aggiungiCifra(valore, cifra, massimo = MASSIMO_UNITA) {
   return successivo > massimo ? valore : successivo;
 }
 
+export function aggiungiDueZeri(valore, massimo = MASSIMO_UNITA) {
+  const successivo = valore * 100;
+  return successivo > massimo ? valore : successivo;
+}
+
 export function aggiungiTreZeri(valore, massimo = MASSIMO_UNITA) {
   const successivo = valore * 1000;
   return successivo > massimo ? valore : successivo;
@@ -186,7 +191,10 @@ function assicuratiDialogo() {
       <button type="button" class="tastiera-tasto" data-cifra="0">0</button>
       <button type="button" class="tastiera-tasto tastiera-azione" data-azione="cancella" aria-label="Cancella cifra">Canc</button>
     </div>
-    <button type="button" class="tastiera-tasto tastiera-zeri" data-tastiera-zeri data-azione="tre-zeri" aria-label="Aggiungi tre zeri">000</button>
+    <div class="tastiera-zeri-riga" data-tastiera-zeri>
+      <button type="button" class="tastiera-tasto tastiera-zeri" data-azione="due-zeri" aria-label="Aggiungi due zeri">00</button>
+      <button type="button" class="tastiera-tasto tastiera-zeri" data-azione="tre-zeri" aria-label="Aggiungi tre zeri">000</button>
+    </div>
     <div class="tastiera-comandi">
       <button type="button" class="btn ghost" data-azione="annulla">Annulla</button>
       <button type="button" class="btn primary" data-azione="conferma">Conferma</button>
@@ -211,6 +219,8 @@ function assicuratiDialogo() {
         Number(tasto.dataset.incremento),
         sessione.massimo,
       );
+    } else if (tasto.dataset.azione === "due-zeri") {
+      sessione.unitaIntere = aggiungiDueZeri(sessione.unitaIntere, sessione.massimo);
     } else if (tasto.dataset.azione === "tre-zeri") {
       sessione.unitaIntere = aggiungiTreZeri(sessione.unitaIntere, sessione.massimo);
     } else if (tasto.dataset.azione === "cancella") {

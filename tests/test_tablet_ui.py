@@ -97,14 +97,14 @@ if (misto.aggiungi('C', 1200) !== false) process.exit(5);
 
     def test_tastiera_quantita_in_grammi_e_incrementi(self):
         tastiera = (ROOT / "web" / "js" / "core" / "tastiera.js").read_text(encoding="utf-8")
-        for atteso in ("+100 g", "+500 g", "+1 kg", "Ogni cifra è un grammo", "collegaTastieraQuantita", 'data-azione="tre-zeri"'):
+        for atteso in ("+100 g", "+500 g", "+1 kg", "Ogni cifra è un grammo", "collegaTastieraQuantita", 'data-azione="due-zeri"', 'data-azione="tre-zeri"'):
             self.assertIn(atteso, tastiera)
         nodo = shutil.which("node")
         if nodo is None:
             self.skipTest("Node non disponibile per la tastiera quantità")
         modulo = (ROOT / "web" / "js" / "core" / "tastiera.js").as_uri()
         script = """
-import { aggiungiCifra, aggiungiTreZeri, cancellaCifra, formattaPesoDaGrammi, sommaUnita } from "MODULO";
+import { aggiungiCifra, aggiungiDueZeri, aggiungiTreZeri, cancellaCifra, formattaPesoDaGrammi, sommaUnita } from "MODULO";
 
 let grammi = 0;
 grammi = aggiungiCifra(grammi, 5);
@@ -124,6 +124,8 @@ if (formattaPesoDaGrammi(grammi) !== "52,850 kg") process.exit(5);
 if (cancellaCifra(1250) !== 125 || formattaPesoDaGrammi(125) !== "0,125 kg") process.exit(6);
 if (aggiungiCifra(999, 9, 1000) !== 999) process.exit(7);
 if (aggiungiTreZeri(1000, 999999) !== 1000) process.exit(8);
+if (aggiungiCifra(0, 2) !== 2 || aggiungiDueZeri(2) !== 200) process.exit(9);
+if (aggiungiDueZeri(10000, 99999) !== 10000) process.exit(10);
 """.replace("MODULO", modulo)
         risultato = subprocess.run(
             [nodo, "--input-type=module", "-e", script],
