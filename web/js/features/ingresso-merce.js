@@ -402,25 +402,7 @@ function renderArticoli() {
     }
   }
 
-  renderLancioArticoli(disponibili);
-}
-
-function renderLancioArticoli(disponibili) {
-  const container = $("ingress-articoli");
   container.className = "articoli-list";
-  const carne = categoriaUsaProfiloDisegno(categoriaSelezionata);
-  const selezionato = disponibili.find((articolo) =>
-    articoliSelezionati.has(String(articolo.id)));
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "scelta-lancio";
-  button.setAttribute("aria-haspopup", "dialog");
-  button.dataset.vuoto = String(!selezionato);
-  button.textContent = selezionato
-    ? selezionato.nome
-    : (carne ? "Scegli il taglio" : "Scegli l'articolo");
-  button.addEventListener("click", () => apriSceltaArticoli(disponibili));
-  container.appendChild(button);
   $("ingress-articoli-feedback").textContent = messaggioFeedbackSelezioneArticoli();
 }
 
