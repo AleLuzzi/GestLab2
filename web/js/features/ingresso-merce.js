@@ -177,6 +177,8 @@ function aggiornaRiepilogo() {
     ).join(" · ")
     : "0";
   $("ingress-conteggio").textContent = `${conteggio} ${conteggio === 1 ? "articolo" : "articoli"}`;
+  const vaiRiepilogo = $("btn-ingresso-step-2");
+  if (vaiRiepilogo) vaiRiepilogo.textContent = `Vai al riepilogo (${conteggio})`;
 
   const container = $("ingress-riepilogo-righe");
   container.replaceChildren();
@@ -351,7 +353,24 @@ function toggleSelezioneArticolo(id) {
   aggiornaAnteprimaBovina();
 }
 
+function aggiornaIntestazioneArticolo() {
+  const nome = $("ingress-articolo-nome");
+  const unita = $("ingress-unita-etichetta");
+  let testo = "";
+  if (articoliSelezionati.size === 1) {
+    const id = [...articoliSelezionati][0];
+    const articolo = articoliAttivi().find((item) => String(item.id) === id);
+    testo = articolo?.nome || "";
+  }
+  if (nome) {
+    nome.textContent = testo || "Nessun articolo selezionato";
+    nome.dataset.vuoto = String(!testo);
+  }
+  if (unita) unita.textContent = unitaQuantitaIngresso();
+}
+
 function renderArticoli() {
+  aggiornaIntestazioneArticolo();
   const container = $("ingress-articoli");
   container.replaceChildren();
   if (!categoriaSelezionata) {
@@ -477,6 +496,48 @@ function aggiornaLancioTesto(bottone, valore, segnaposto) {
   bottone.textContent = valore || segnaposto;
 }
 
+function paesiNonDisponibili() {
+  return Boolean(paesiErrore) || paesi.length === 0;
+}
+
+function nomePaeseDaCodice(codice) {
+  const trovato = paesi.find((paese) =>
+    String(paese.codice || "").trim().toUpperCase() === codice);
+  return trovato ? trovato.nome : "";
+}
+
+function aggiornaChipPaesi() {
+  const bloccati = paesiNonDisponibili();
+  document.querySelectorAll("[data-paese-rapido]").forEach((chip) => {
+    const codice = chip.dataset.paeseRapido;
+    const input = $(chip.dataset.lancio);
+    if (codice === "altro") {
+      chip.disabled = bloccati;
+      chip.setAttribute("aria-pressed", "false");
+      return;
+    }
+    const nome = nomePaeseDaCodice(codice);
+    const valore = input?.value.trim().toLocaleLowerCase("it") || "";
+    chip.disabled = bloccati || !nome;
+    chip.setAttribute(
+      "aria-pressed",
+      String(Boolean(nome) && valore === nome.toLocaleLowerCase("it")),
+    );
+  });
+}
+
+function aggiornaScorciatoieFiliera() {
+  const stesso = $("ingress-stesso-paese");
+  const italia = $("ingress-filiera-italia");
+  const origine = $("ingress-origine-unica");
+  const importata = $("ingress-import-incompleto");
+  const senzaPaesi = paesiNonDisponibili();
+  if (stesso) stesso.disabled = senzaPaesi || importazioneIncompleta;
+  if (italia) italia.disabled = senzaPaesi || importazioneIncompleta;
+  if (origine) origine.disabled = senzaPaesi;
+  if (importata) importata.disabled = senzaPaesi;
+}
+
 function aggiornaLanciPaesi() {
   LANCI_PAESE.forEach(aggiornaLancioPaese);
   aggiornaLancioTesto(
@@ -485,13 +546,116 @@ function aggiornaLanciPaesi() {
     "Seleziona dove è stato allevato",
   );
   aggiornaLancioCategoria();
-  const stesso = $("ingress-stesso-paese");
-  const origine = $("ingress-origine-unica");
-  const importata = $("ingress-import-incompleto");
-  const senzaPaesi = Boolean(paesiErrore) || paesi.length === 0;
-  if (stesso) stesso.disabled = senzaPaesi;
-  if (origine) origine.disabled = senzaPaesi;
-  if (importata) importata.disabled = senzaPaesi;
+  aggiornaScorciatoieFiliera();
+  aggiornaChipPaesi();
+}
+
+function isoConOffset(giorni) {
+  const data = new Date();
+  data.setDate(data.getDate() + giorni);
+  const mese = String(data.getMonth() + 1).padStart(2, "0");
+  const giorno = String(data.getDate()).padStart(2, "0");
+  return `${data.getFullYear()}-${mese}-${giorno}`;
+}
+
+function aggiornaChipDate() {
+  const oggi = isoConOffset(0);
+  const ieri = isoConOffset(-1);
+  document.querySelectorAll("[data-data-rapida]").forEach((chip) => {
+    const input = $(chip.dataset.target);
+    const atteso = chip.dataset.dataRapida === "ieri" ? ieri : oggi;
+    const attivo = Boolean(input) && !input.disabled && input.value === atteso;
+    chip.setAttribute("aria-pressed", String(attivo));
+  });
+}
+
+function aggiornaControlliData() {
+  const select = $("ingress-tipo-data");
+  const data = $("ingress-data-lotto");
+  if (!select || !data) return;
+  const attiva = Boolean(select.value);
+  data.disabled = !attiva;
+  if (!attiva) data.value = "";
+  document.querySelectorAll("[data-tipo-data]").forEach((tasto) => {
+    tasto.setAttribute("aria-pressed", String(tasto.dataset.tipoData === select.value));
+  });
+  document.querySelectorAll('[data-target="ingress-data-lotto"]').forEach((chip) => {
+    chip.disabled = !attiva;
+  });
+  aggiornaChipDate();
+}
+
+function aggiornaChipTemperatura() {
+  const valore = Number($("ingress-temperatura")?.value);
+  document.querySelectorAll("[data-temperatura]").forEach((chip) => {
+    chip.setAttribute("aria-pressed", String(Number(chip.dataset.temperatura) === valore));
+  });
+}
+
+function applicaDataRapida(id, quando) {
+  const input = $(id);
+  if (!input || input.disabled) return;
+  input.value = isoConOffset(quando === "ieri" ? -1 : 0);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  aggiornaChipDate();
+}
+
+function applicaTipoData(valore) {
+  const select = $("ingress-tipo-data");
+  if (!select || select.value === valore) {
+    aggiornaControlliData();
+    return;
+  }
+  select.value = valore;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+  aggiornaControlliData();
+}
+
+function applicaTemperatura(gradi) {
+  const input = $("ingress-temperatura");
+  if (!input) return;
+  input.value = String(gradi);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  aggiornaChipTemperatura();
+}
+
+async function applicaPaeseRapido(inputId, codice) {
+  if (codice === "altro") {
+    if (inputId === "ingress-allevato") {
+      await scegliAllevato();
+    } else {
+      const lancio = LANCI_PAESE.find((voce) => voce.input === inputId);
+      if (lancio) await scegliPaese(lancio);
+    }
+    aggiornaChipPaesi();
+    return;
+  }
+  const nome = nomePaeseDaCodice(codice);
+  if (!nome) return;
+  if (inputId === "ingress-allevato") {
+    origineUnica = false;
+    scriviAllevato(nome);
+    aggiornaAnteprimaIdentita();
+    return;
+  }
+  if (inputId === "ingress-macellato") origineUnica = false;
+  const lancio = LANCI_PAESE.find((voce) => voce.input === inputId);
+  if (!lancio) return;
+  scriviPaese(lancio, nome);
+  aggiornaAnteprimaIdentita();
+}
+
+function applicaFilieraItalia() {
+  const nome = nomePaeseDaCodice("IT");
+  if (!nome || importazioneIncompleta) return;
+  ["ingress-paese-nascita", "ingress-paese-ingrasso", "ingress-paese-macellazione", "ingress-paese-sezionamento"]
+    .forEach((input) => {
+      const lancio = LANCI_PAESE.find((voce) => voce.input === input);
+      if (lancio) scriviPaese(lancio, nome);
+    });
+  aggiornaAnteprimaIdentita();
 }
 
 function opzioniCarcassaAttive(categoria) {
@@ -534,6 +698,7 @@ function scriviPaese(lancio, valore) {
   const input = $(lancio.input);
   if (input) input.value = valore;
   aggiornaLancioPaese(lancio);
+  aggiornaChipPaesi();
 }
 
 async function scegliPaese(lancio) {
@@ -576,12 +741,20 @@ function aggiornaCampiBovini() {
   const blocco = $("ingress-bovina");
   const blocco1337 = $("ingress-1337");
   const campoOrigine = $("ingress-origine-campo");
+  const filiera = $("ingresso-blocco-filiera");
   if (!blocco || !campoOrigine) return;
   const bovino = categoriaRichiedeIdentitaBovina(categoriaSelezionata);
   const carne1337 = categoriaRichiedeIdentita1337(categoriaSelezionata);
   blocco.hidden = !bovino;
   if (blocco1337) blocco1337.hidden = !carne1337;
+  if (filiera) filiera.hidden = !bovino && !carne1337;
   campoOrigine.hidden = bovino || carne1337;
+  document.querySelectorAll(".campo-bovino").forEach((nodo) => {
+    nodo.hidden = !bovino;
+  });
+  document.querySelectorAll(".campo-1337").forEach((nodo) => {
+    nodo.hidden = !carne1337;
+  });
   if (!bovino) {
     const anteprima = $("ingress-bovina-anteprima");
     if (anteprima) anteprima.textContent = "";
@@ -623,13 +796,12 @@ function impostaImportazioneIncompleta(attiva) {
   importazioneIncompleta = attiva;
   const pulsante = $("ingress-import-incompleto");
   const completa = $("ingress-bovina-completa");
-  if (pulsante) {
-    pulsante.setAttribute("aria-pressed", String(attiva));
-    pulsante.textContent = attiva
-      ? "Torna ai dati completi di nascita, allevamento e sezionamento"
-      : "Carne importata senza dati completi";
-  }
+  if (pulsante) pulsante.setAttribute("aria-pressed", String(attiva));
   if (completa) completa.hidden = attiva;
+  document.querySelectorAll(".campo-bovina-completo").forEach((nodo) => {
+    nodo.hidden = attiva;
+  });
+  aggiornaScorciatoieFiliera();
   if (attiva) {
     ["ingress-codice-riferimento", "ingress-bollo-sezionamento"].forEach((id) => {
       const campo = $(id);
@@ -683,6 +855,7 @@ function scriviAllevato(valore) {
     valore,
     "Seleziona dove è stato allevato",
   );
+  aggiornaChipPaesi();
 }
 
 async function scegliOrigineUnica() {
@@ -853,6 +1026,8 @@ function azzeraCampiArticoloIngresso() {
   $("ingress-tipo-data").value = "";
   $("ingress-data-lotto").value = "";
   $("ingress-temperatura").value = "";
+  aggiornaControlliData();
+  aggiornaChipTemperatura();
   renderCategorie();
   renderArticoli();
   aggiornaCampiBovini();
@@ -1319,6 +1494,10 @@ export function initIngressoMerce() {
     titolo: "Codice di riferimento",
     chiaveRecenti: "gestlab-codici-riferimento-recenti",
   });
+  collegaTastieraTesto($("ingress-bollo-sezionamento"), {
+    titolo: "Numero del laboratorio di sezionamento",
+    chiaveRecenti: "gestlab-bolli-sezionamento-recenti",
+  });
   collegaTastieraQuantita($("ingress-ddt"), { modalita: "testo" });
   collegaTastieraQuantita($("ingress-quantita"), { unita: unitaQuantitaIngresso });
   const mostraDisegno = $("config-ingresso-mostra-disegno");
@@ -1339,6 +1518,28 @@ export function initIngressoMerce() {
     $(lancio.bottone)?.addEventListener("click", () => scegliPaese(lancio));
   });
   $("ingress-stesso-paese")?.addEventListener("click", scegliStessoPaese);
+  $("ingress-filiera-italia")?.addEventListener("click", applicaFilieraItalia);
+  $("view-ingresso-merce")?.addEventListener("click", (event) => {
+    const paese = event.target.closest("[data-paese-rapido]");
+    if (paese) {
+      if (paese.disabled) return;
+      applicaPaeseRapido(paese.dataset.lancio, paese.dataset.paeseRapido);
+      return;
+    }
+    const dataRapida = event.target.closest("[data-data-rapida]");
+    if (dataRapida) {
+      if (dataRapida.disabled) return;
+      applicaDataRapida(dataRapida.dataset.target, dataRapida.dataset.dataRapida);
+      return;
+    }
+    const temperatura = event.target.closest("[data-temperatura]");
+    if (temperatura) {
+      applicaTemperatura(temperatura.dataset.temperatura);
+      return;
+    }
+    const tipo = event.target.closest("[data-tipo-data]");
+    if (tipo) applicaTipoData(tipo.dataset.tipoData);
+  });
   $("ingress-categoria-bovina-apri")?.addEventListener("click", scegliCategoriaBovina);
   $("ingress-import-incompleto")?.addEventListener("click", () => {
     impostaImportazioneIncompleta(!importazioneIncompleta);
@@ -1472,4 +1673,10 @@ export function initIngressoMerce() {
   renderCategorie();
   renderArticoli();
   aggiornaCampiBovini();
+  aggiornaControlliData();
+  aggiornaChipTemperatura();
+  ["ingress-data-macellazione", "ingress-data-lotto"].forEach((id) => {
+    $(id)?.addEventListener("change", aggiornaChipDate);
+  });
+  $("ingress-temperatura")?.addEventListener("input", aggiornaChipTemperatura);
 }

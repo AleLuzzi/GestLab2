@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261208-3" />
+  <link rel="stylesheet" href="/static/app.css?v=20261214-1" />
 </head>
 <body>
   <!-- Login view -->
@@ -196,94 +196,230 @@
 
           <section class="ingresso-step" data-step="2" aria-labelledby="ingresso-articoli-title" hidden>
             <h3 id="ingresso-articoli-title">Articoli ricevuti</h3>
-            <p class="ingresso-help">Scegli una categoria, seleziona un articolo e inserisci la quantità nell'unità di misura indicata. Lo scanner legge il codice a barre e seleziona l'articolo.</p>
+            <p class="ingresso-help">Scegli la categoria e l'articolo. Lo scanner legge il codice a barre e seleziona l'articolo.</p>
             <div id="ingress-categorie" class="categoria-buttons" aria-label="Categorie articolo"></div>
             <div id="ingress-articoli-feedback" class="ingresso-feedback" aria-live="polite"></div>
             <div id="ingress-articoli" class="articoli-list" aria-label="Articoli disponibili"></div>
-            <div class="ingresso-metadata-fields">
-              <label for="ingress-lotto-fornitore">Lotto fornitore (se indicato)
-                <input type="text" id="ingress-lotto-fornitore" maxlength="64" autocomplete="off" inputmode="none" readonly placeholder="Tocca per inserire" aria-haspopup="dialog" />
-              </label>
-              <label id="ingress-origine-campo">Origine (se indicata)
-                <button type="button" id="ingress-origine-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona origine</button>
-                <input type="hidden" id="ingress-origine" />
-              </label>
-              <div id="ingress-bovina" class="ingresso-bovina" hidden>
-                <label>Categoria di carcassa
-                  <button type="button" id="ingress-categoria-bovina-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona categoria</button>
-                  <select id="ingress-categoria-bovina" hidden tabindex="-1" aria-hidden="true"></select>
-                </label>
-                <label for="ingress-data-macellazione">Data di macellazione
-                  <input type="date" id="ingress-data-macellazione" />
-                </label>
-                <label for="ingress-bollo-macello">Bollo del macello
-                  <input type="text" id="ingress-bollo-macello" maxlength="32" autocomplete="off" inputmode="none" readonly placeholder="Tocca per inserire" aria-haspopup="dialog" />
-                </label>
-                <label>Paese di macellazione
-                  <button type="button" id="ingress-paese-macellazione-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di macellazione</button>
-                  <input type="hidden" id="ingress-paese-macellazione" />
-                </label>
-                <div id="ingress-bovina-completa" class="ingresso-bovina-completa">
-                  <label for="ingress-codice-riferimento">Codice di riferimento
-                    <input type="text" id="ingress-codice-riferimento" maxlength="255" autocomplete="off" inputmode="none" readonly placeholder="Tocca per inserire" aria-haspopup="dialog" />
-                  </label>
-                  <label>Paese di nascita
-                    <button type="button" id="ingress-paese-nascita-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di nascita</button>
-                    <input type="hidden" id="ingress-paese-nascita" />
-                  </label>
-                  <label>Paesi di allevamento
-                    <button type="button" id="ingress-paese-ingrasso-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paesi di allevamento</button>
-                    <input type="hidden" id="ingress-paese-ingrasso" />
-                  </label>
-                  <label>Paese di sezionamento
-                    <button type="button" id="ingress-paese-sezionamento-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di sezionamento</button>
-                    <input type="hidden" id="ingress-paese-sezionamento" />
-                  </label>
-                  <label for="ingress-bollo-sezionamento">Numero del laboratorio di sezionamento
-                    <input type="text" id="ingress-bollo-sezionamento" maxlength="32" autocomplete="off" />
-                  </label>
-                  <button type="button" id="ingress-stesso-paese" class="btn primary ingresso-stesso-paese">Stesso paese per nascita, allevamento e macellazione</button>
+
+            <div class="ingresso-scheda">
+              <header class="ingresso-articolo-testata">
+                <div class="ingresso-articolo-nome-wrap">
+                  <span class="ingresso-kicker">Articolo selezionato</span>
+                  <p id="ingress-articolo-nome" data-vuoto="true">Nessun articolo selezionato</p>
                 </div>
-                <button type="button" id="ingress-import-incompleto" class="btn ghost ingresso-stesso-paese" aria-pressed="false">Carne importata senza dati completi</button>
-                <p id="ingress-bovina-anteprima" class="ingresso-help" aria-live="polite"></p>
-              </div>
-              <div id="ingress-1337" class="ingresso-bovina" hidden>
-                <label>Allevato in
-                  <button type="button" id="ingress-allevato-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona dove è stato allevato</button>
-                  <input type="hidden" id="ingress-allevato" />
-                </label>
-                <label>Macellato in
-                  <button type="button" id="ingress-macellato-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona paese di macellazione</button>
-                  <input type="hidden" id="ingress-macellato" />
-                </label>
-                <button type="button" id="ingress-origine-unica" class="btn primary ingresso-stesso-paese" aria-pressed="false">Origine unica: nato, allevato e macellato nello stesso paese</button>
-                <p id="ingress-1337-anteprima" class="ingresso-help" aria-live="polite"></p>
-              </div>
-              <label for="ingress-tipo-data">Tipo di data (se indicata)
-                <select id="ingress-tipo-data">
-                  <option value="">Nessuna data</option>
-                  <option value="scadenza">Data di scadenza</option>
-                  <option value="tmc">Termine minimo di conservazione (TMC)</option>
-                </select>
-              </label>
-              <label for="ingress-data-lotto">Data riportata dal fornitore
-                <input type="date" id="ingress-data-lotto" />
-              </label>
-              <label for="ingress-temperatura">Temperatura all'ingresso (°C, se applicabile)
-                <input type="number" id="ingress-temperatura" min="-100" max="100" step="0.01" inputmode="decimal" placeholder="Es. 2,5" />
-              </label>
-              <label for="ingress-note-lotto">Note del lotto (facoltative)
-                <textarea id="ingress-note-lotto" maxlength="500" rows="2"></textarea>
-              </label>
+                <div class="ingresso-quantita-box">
+                  <label for="ingress-quantita">Quantità ricevuta (<span id="ingress-unita-etichetta">kg</span>)</label>
+                  <input type="number" id="ingress-quantita" min="0.001" max="999999999.999" step="0.001" inputmode="none" placeholder="Es. 12,500" />
+                </div>
+              </header>
+
+              <section class="ingresso-blocco" aria-labelledby="ingresso-sez-identita">
+                <h4 id="ingresso-sez-identita">Identificazione e carcassa</h4>
+                <div class="ingresso-griglia ingresso-griglia-2">
+                  <div class="ingresso-campo campo-bovino campo-bovina-completo">
+                    <label for="ingress-codice-riferimento">Codice di riferimento (Matricola)</label>
+                    <input type="text" id="ingress-codice-riferimento" maxlength="255" autocomplete="off" inputmode="none" readonly aria-haspopup="dialog" />
+                  </div>
+                  <div class="ingresso-campo">
+                    <label for="ingress-lotto-fornitore">Lotto fornitore (se indicato)</label>
+                    <input type="text" id="ingress-lotto-fornitore" maxlength="64" autocomplete="off" inputmode="none" readonly aria-haspopup="dialog" />
+                  </div>
+                  <div class="ingresso-campo campo-bovino">
+                    <span class="ingresso-etichetta" id="ingress-categoria-etichetta">Categoria di carcassa</span>
+                    <button type="button" id="ingress-categoria-bovina-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-categoria-etichetta">Seleziona categoria</button>
+                    <select id="ingress-categoria-bovina" hidden tabindex="-1" aria-hidden="true"></select>
+                  </div>
+                  <div class="ingresso-campo" id="ingress-origine-campo">
+                    <span class="ingresso-etichetta" id="ingress-origine-etichetta">Origine (se indicata)</span>
+                    <div class="ingresso-paese-riga">
+                      <button type="button" id="ingress-origine-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-origine-etichetta">Seleziona origine</button>
+                      <div class="ingresso-chip-riga" role="group" aria-label="Origini frequenti">
+                        <button type="button" class="ingresso-chip" data-paese-rapido="IT" data-lancio="ingress-origine">🇮🇹 Italia</button>
+                        <button type="button" class="ingresso-chip" data-paese-rapido="FR" data-lancio="ingress-origine">🇫🇷 Francia</button>
+                        <button type="button" class="ingresso-chip" data-paese-rapido="altro" data-lancio="ingress-origine">Altro…</button>
+                      </div>
+                    </div>
+                    <input type="hidden" id="ingress-origine" />
+                  </div>
+                </div>
+              </section>
+
+              <section class="ingresso-blocco" id="ingresso-blocco-filiera" aria-labelledby="ingresso-sez-filiera" hidden>
+                <h4 id="ingresso-sez-filiera">Filiera e provenienza</h4>
+                <div id="ingress-bovina" hidden>
+                  <div class="ingresso-rapidi">
+                    <button type="button" id="ingress-stesso-paese" class="btn ingresso-btn-azione">⚡ Stesso paese per nascita, allevamento e macellazione</button>
+                    <button type="button" id="ingress-filiera-italia" class="btn ingresso-btn-italia">Tutta filiera ITALIA</button>
+                  </div>
+                  <button type="button" id="ingress-import-incompleto" class="ingresso-switch" aria-pressed="false">
+                    <span class="ingresso-switch-pista" aria-hidden="true"><span class="ingresso-switch-cursore"></span></span>
+                    <span class="ingresso-switch-testo">Carne importata senza dati completi (art. 15 del regolamento (CE) n. 1760/2000)</span>
+                  </button>
+                  <div id="ingress-bovina-completa" class="ingresso-griglia ingresso-griglia-2">
+                    <div class="ingresso-campo">
+                      <span class="ingresso-etichetta" id="ingress-nascita-etichetta">Paese di nascita</span>
+                      <div class="ingresso-paese-riga">
+                        <button type="button" id="ingress-paese-nascita-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-nascita-etichetta">Seleziona paese di nascita</button>
+                        <div class="ingresso-chip-riga" role="group" aria-label="Paesi di nascita frequenti">
+                          <button type="button" class="ingresso-chip" data-paese-rapido="IT" data-lancio="ingress-paese-nascita">🇮🇹 Italia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="FR" data-lancio="ingress-paese-nascita">🇫🇷 Francia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="altro" data-lancio="ingress-paese-nascita">Altro…</button>
+                        </div>
+                      </div>
+                      <input type="hidden" id="ingress-paese-nascita" />
+                    </div>
+                    <div class="ingresso-campo">
+                      <span class="ingresso-etichetta" id="ingress-ingrasso-etichetta">Paesi di allevamento</span>
+                      <div class="ingresso-paese-riga">
+                        <button type="button" id="ingress-paese-ingrasso-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-ingrasso-etichetta">Seleziona paesi di allevamento</button>
+                        <div class="ingresso-chip-riga" role="group" aria-label="Paesi di allevamento frequenti">
+                          <button type="button" class="ingresso-chip" data-paese-rapido="IT" data-lancio="ingress-paese-ingrasso">🇮🇹 Italia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="FR" data-lancio="ingress-paese-ingrasso">🇫🇷 Francia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="altro" data-lancio="ingress-paese-ingrasso">Altro…</button>
+                        </div>
+                      </div>
+                      <input type="hidden" id="ingress-paese-ingrasso" />
+                    </div>
+                  </div>
+                  <div class="ingresso-griglia ingresso-griglia-3">
+                    <div class="ingresso-campo">
+                      <label for="ingress-data-macellazione">Data di macellazione</label>
+                      <div class="ingresso-inline">
+                        <input type="date" id="ingress-data-macellazione" />
+                        <div class="ingresso-chip-riga" role="group" aria-label="Data di macellazione rapida">
+                          <button type="button" class="ingresso-chip" data-data-rapida="oggi" data-target="ingress-data-macellazione">Oggi</button>
+                          <button type="button" class="ingresso-chip" data-data-rapida="ieri" data-target="ingress-data-macellazione">Ieri</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ingresso-campo">
+                      <span class="ingresso-etichetta" id="ingress-macellazione-etichetta">Paese di macellazione</span>
+                      <div class="ingresso-paese-riga">
+                        <button type="button" id="ingress-paese-macellazione-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-macellazione-etichetta">Seleziona paese di macellazione</button>
+                        <div class="ingresso-chip-riga" role="group" aria-label="Paesi di macellazione frequenti">
+                          <button type="button" class="ingresso-chip" data-paese-rapido="IT" data-lancio="ingress-paese-macellazione">🇮🇹 Italia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="FR" data-lancio="ingress-paese-macellazione">🇫🇷 Francia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="altro" data-lancio="ingress-paese-macellazione">Altro…</button>
+                        </div>
+                      </div>
+                      <input type="hidden" id="ingress-paese-macellazione" />
+                    </div>
+                    <div class="ingresso-campo">
+                      <label for="ingress-bollo-macello">Bollo del macello</label>
+                      <input type="text" id="ingress-bollo-macello" maxlength="32" autocomplete="off" inputmode="none" readonly placeholder="IT 1234 CE" aria-haspopup="dialog" />
+                    </div>
+                  </div>
+                  <div class="ingresso-griglia ingresso-griglia-2 campo-bovina-completo" id="ingress-sezionamento-riga">
+                    <div class="ingresso-campo">
+                      <span class="ingresso-etichetta" id="ingress-sezionamento-etichetta">Paese di sezionamento</span>
+                      <div class="ingresso-paese-riga">
+                        <button type="button" id="ingress-paese-sezionamento-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-sezionamento-etichetta">Seleziona paese di sezionamento</button>
+                        <div class="ingresso-chip-riga" role="group" aria-label="Paesi di sezionamento frequenti">
+                          <button type="button" class="ingresso-chip" data-paese-rapido="IT" data-lancio="ingress-paese-sezionamento">🇮🇹 Italia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="FR" data-lancio="ingress-paese-sezionamento">🇫🇷 Francia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="altro" data-lancio="ingress-paese-sezionamento">Altro…</button>
+                        </div>
+                      </div>
+                      <input type="hidden" id="ingress-paese-sezionamento" />
+                    </div>
+                    <div class="ingresso-campo">
+                      <label for="ingress-bollo-sezionamento">Numero del laboratorio di sezionamento</label>
+                      <input type="text" id="ingress-bollo-sezionamento" maxlength="32" autocomplete="off" inputmode="none" readonly placeholder="IT 1234 CE" aria-haspopup="dialog" />
+                    </div>
+                  </div>
+                </div>
+                <div id="ingress-1337" hidden>
+                  <button type="button" id="ingress-origine-unica" class="btn ingresso-btn-azione" aria-pressed="false">Origine unica: nato, allevato e macellato nello stesso paese</button>
+                  <div class="ingresso-griglia ingresso-griglia-2">
+                    <div class="ingresso-campo">
+                      <span class="ingresso-etichetta" id="ingress-allevato-etichetta">Allevato in</span>
+                      <div class="ingresso-paese-riga">
+                        <button type="button" id="ingress-allevato-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-allevato-etichetta">Seleziona dove è stato allevato</button>
+                        <div class="ingresso-chip-riga" role="group" aria-label="Paesi di allevamento frequenti">
+                          <button type="button" class="ingresso-chip" data-paese-rapido="IT" data-lancio="ingress-allevato">🇮🇹 Italia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="FR" data-lancio="ingress-allevato">🇫🇷 Francia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="altro" data-lancio="ingress-allevato">Altro…</button>
+                        </div>
+                      </div>
+                      <input type="hidden" id="ingress-allevato" />
+                    </div>
+                    <div class="ingresso-campo">
+                      <span class="ingresso-etichetta" id="ingress-macellato-etichetta">Macellato in</span>
+                      <div class="ingresso-paese-riga">
+                        <button type="button" id="ingress-macellato-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-macellato-etichetta">Seleziona paese di macellazione</button>
+                        <div class="ingresso-chip-riga" role="group" aria-label="Paesi di macellazione frequenti">
+                          <button type="button" class="ingresso-chip" data-paese-rapido="IT" data-lancio="ingress-macellato">🇮🇹 Italia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="FR" data-lancio="ingress-macellato">🇫🇷 Francia</button>
+                          <button type="button" class="ingresso-chip" data-paese-rapido="altro" data-lancio="ingress-macellato">Altro…</button>
+                        </div>
+                      </div>
+                      <input type="hidden" id="ingress-macellato" />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="ingresso-blocco" aria-labelledby="ingresso-sez-controllo">
+                <h4 id="ingresso-sez-controllo">Controllo ingresso e note</h4>
+                <div class="ingresso-griglia ingresso-griglia-3">
+                  <div class="ingresso-campo">
+                    <span class="ingresso-etichetta" id="ingress-tipo-data-etichetta">Tipo di data</span>
+                    <div class="ingresso-segmenti" role="radiogroup" aria-labelledby="ingress-tipo-data-etichetta">
+                      <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="" aria-pressed="true">Nessuna data</button>
+                      <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="scadenza" aria-pressed="false">Scadenza</button>
+                      <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="tmc" aria-pressed="false">TMC</button>
+                    </div>
+                    <select id="ingress-tipo-data" hidden tabindex="-1" aria-hidden="true">
+                      <option value="">Nessuna data</option>
+                      <option value="scadenza">Data di scadenza</option>
+                      <option value="tmc">Termine minimo di conservazione (TMC)</option>
+                    </select>
+                  </div>
+                  <div class="ingresso-campo">
+                    <label for="ingress-data-lotto">Data riportata dal fornitore</label>
+                    <div class="ingresso-inline">
+                      <input type="date" id="ingress-data-lotto" disabled />
+                      <div class="ingresso-chip-riga" role="group" aria-label="Data del fornitore rapida">
+                        <button type="button" class="ingresso-chip" data-data-rapida="oggi" data-target="ingress-data-lotto" disabled>Oggi</button>
+                        <button type="button" class="ingresso-chip" data-data-rapida="ieri" data-target="ingress-data-lotto" disabled>Ieri</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ingresso-campo">
+                    <label for="ingress-temperatura">Temperatura all'ingresso (°C)</label>
+                    <div class="ingresso-inline">
+                      <input type="number" id="ingress-temperatura" min="-100" max="100" step="0.01" inputmode="decimal" placeholder="Es. 2,5" />
+                      <div class="ingresso-chip-riga" role="group" aria-label="Temperature frequenti">
+                        <button type="button" class="ingresso-chip" data-temperatura="1">+1°</button>
+                        <button type="button" class="ingresso-chip" data-temperatura="2">+2°</button>
+                        <button type="button" class="ingresso-chip" data-temperatura="3">+3°</button>
+                        <button type="button" class="ingresso-chip" data-temperatura="4">+4°</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ingresso-campo">
+                  <label for="ingress-note-lotto">Note del lotto (facoltative)</label>
+                  <textarea id="ingress-note-lotto" maxlength="500" rows="1"></textarea>
+                </div>
+              </section>
+
+              <section class="ingresso-blocco ingresso-anteprima-wrap campo-bovino" aria-label="Anteprima etichetta" hidden>
+                <h4>Anteprima etichetta</h4>
+                <p id="ingress-bovina-anteprima" class="ingresso-anteprima" aria-live="polite"></p>
+              </section>
+              <section class="ingresso-blocco ingresso-anteprima-wrap campo-1337" aria-label="Anteprima etichetta" hidden>
+                <h4>Anteprima etichetta</h4>
+                <p id="ingress-1337-anteprima" class="ingresso-anteprima" aria-live="polite"></p>
+              </section>
             </div>
-            <div class="ingresso-weight-row">
-              <label for="ingress-quantita">Quantità ricevuta</label>
-              <input type="number" id="ingress-quantita" min="0.001" max="999999999.999" step="0.001" inputmode="decimal" placeholder="Es. 12,500" />
-              <button id="btn-aggiungi-ingresso" class="btn primary" type="button">Aggiungi al riepilogo</button>
-            </div>
-            <div class="ingresso-actions">
-              <button class="btn ghost" type="button" data-step-back="1">Indietro</button>
-              <button id="btn-ingresso-step-2" class="btn primary" type="button">Vai al riepilogo</button>
+
+            <div class="ingresso-actions ingresso-azioni-articolo">
+              <button class="btn ghost" type="button" data-step-back="1">← Indietro</button>
+              <div class="ingresso-azioni-destra">
+                <button id="btn-ingresso-step-2" class="btn ingresso-btn-outline" type="button">Vai al riepilogo (0)</button>
+                <button id="btn-aggiungi-ingresso" class="btn primary" type="button">+ Aggiungi al riepilogo</button>
+              </div>
             </div>
           </section>
 
@@ -1275,6 +1411,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261208-4"></script>
+<script type="module" src="/static/js/app.js?v=20261214-1"></script>
 </body>
 </html>
