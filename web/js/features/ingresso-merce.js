@@ -508,6 +508,23 @@ function aggiornaChipPaesi() {
   });
 }
 
+const CAMPI_FILIERA_ITALIA = [
+  "ingress-paese-nascita",
+  "ingress-paese-ingrasso",
+  "ingress-paese-macellazione",
+  "ingress-paese-sezionamento",
+];
+
+function filieraTuttaItalia() {
+  const nome = nomePaeseDaCodice("IT");
+  if (!nome || importazioneIncompleta) return false;
+  const atteso = nome.trim().toLocaleLowerCase("it");
+  return CAMPI_FILIERA_ITALIA.every((id) => {
+    const valore = $(id)?.value.trim().toLocaleLowerCase("it") || "";
+    return valore === atteso;
+  });
+}
+
 function aggiornaScorciatoieFiliera() {
   const stesso = $("ingress-stesso-paese");
   const italia = $("ingress-filiera-italia");
@@ -515,7 +532,10 @@ function aggiornaScorciatoieFiliera() {
   const importata = $("ingress-import-incompleto");
   const senzaPaesi = paesiNonDisponibili();
   if (stesso) stesso.disabled = senzaPaesi || importazioneIncompleta;
-  if (italia) italia.disabled = senzaPaesi || importazioneIncompleta;
+  if (italia) {
+    italia.disabled = senzaPaesi || importazioneIncompleta;
+    italia.setAttribute("aria-pressed", String(filieraTuttaItalia()));
+  }
   if (origine) origine.disabled = senzaPaesi;
   if (importata) importata.disabled = senzaPaesi;
 }
@@ -632,8 +652,7 @@ async function applicaPaeseRapido(inputId, codice) {
 function applicaFilieraItalia() {
   const nome = nomePaeseDaCodice("IT");
   if (!nome || importazioneIncompleta) return;
-  ["ingress-paese-nascita", "ingress-paese-ingrasso", "ingress-paese-macellazione", "ingress-paese-sezionamento"]
-    .forEach((input) => {
+  CAMPI_FILIERA_ITALIA.forEach((input) => {
       const lancio = LANCI_PAESE.find((voce) => voce.input === input);
       if (lancio) scriviPaese(lancio, nome);
     });
@@ -681,6 +700,7 @@ function scriviPaese(lancio, valore) {
   if (input) input.value = valore;
   aggiornaLancioPaese(lancio);
   aggiornaChipPaesi();
+  aggiornaScorciatoieFiliera();
 }
 
 async function scegliPaese(lancio) {

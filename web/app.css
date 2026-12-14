@@ -1586,6 +1586,10 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
 }
 .ingresso-btn-italia {
   border: 2px solid var(--accent);
+  background: #fff;
+  color: var(--accent);
+}
+.ingresso-btn-italia[aria-pressed="true"] {
   background: var(--accent);
   color: #fff;
 }
