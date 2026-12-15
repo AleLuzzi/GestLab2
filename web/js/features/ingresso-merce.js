@@ -1518,7 +1518,10 @@ export function initIngressoMerce() {
     titolo: "Numero del laboratorio di sezionamento",
     chiaveRecenti: "gestlab-bolli-sezionamento-recenti",
   });
-  collegaTastieraQuantita($("ingress-ddt"), { modalita: "testo" });
+  collegaTastieraTesto($("ingress-ddt"), {
+    titolo: "Numero DDT",
+    chiaveRecenti: "gestlab-ddt-recenti",
+  });
   const inputQuantitaIngresso = $("ingress-quantita");
   inputQuantitaIngresso.type = "text";
   inputQuantitaIngresso.setAttribute("inputmode", "none");

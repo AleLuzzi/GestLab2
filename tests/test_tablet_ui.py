@@ -144,7 +144,8 @@ if (aggiungiDueZeri(10000, 99999) !== 10000) process.exit(10);
         tastiera = (ROOT / "web" / "js" / "core" / "tastiera.js").read_text(encoding="utf-8")
         ingresso = (ROOT / "web" / "js" / "features" / "ingresso-merce.js").read_text(encoding="utf-8")
         css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
-        self.assertIn('collegaTastieraQuantita($("ingress-ddt"), { modalita: "testo" })', ingresso)
+        self.assertIn('collegaTastieraTesto($("ingress-ddt"),', ingresso)
+        self.assertIn("gestlab-ddt-recenti", ingresso)
         self.assertIn("sessione.modalitaTesto || sessione.modo !== \"kg\"", tastiera)
         self.assertIn(".tastiera-incrementi[hidden] { display: none; }", css)
 
