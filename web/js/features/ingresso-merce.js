@@ -6,7 +6,7 @@ import {
   collegaTastieraQuantita,
   modoQuantita,
   unitaIntereDaValore,
-} from "../core/tastiera.js?v=20261215-1";
+} from "../core/tastiera.js?v=20261215-2";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
 import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";
 import {
@@ -1026,6 +1026,7 @@ function azzeraCampiArticoloIngresso() {
   if ($("ingress-macellato")) $("ingress-macellato").value = "";
   origineUnica = false;
   importazioneIncompleta = false;
+  pulisciEsitoArticolo();
   impostaImportazioneIncompleta(false);
   aggiornaLanciPaesi();
   $("ingress-note-lotto").value = "";
@@ -1039,30 +1040,58 @@ function azzeraCampiArticoloIngresso() {
   aggiornaCampiBovini();
 }
 
+function mostraEsitoArticolo(testo, esito) {
+  const alto = $("ingress-articoli-feedback");
+  if (alto) alto.textContent = testo;
+  const basso = $("ingress-azioni-feedback");
+  if (!basso) return;
+  basso.textContent = testo;
+  basso.hidden = testo === "";
+  basso.classList.toggle("success", esito === "success");
+  basso.classList.toggle("error", esito === "error");
+}
+
+function pulisciEsitoArticolo() {
+  mostraEsitoArticolo("", "");
+}
+
+function leggiTemperaturaIngresso(input) {
+  const grezzo = String(input?.value ?? "").trim();
+  if (grezzo === "") return { ok: true, valore: null };
+  const normalizzato = grezzo.replace(",", ".");
+  const numero = Number(normalizzato);
+  const decimali = normalizzato.split(".")[1] || "";
+  const ok = Number.isFinite(numero) && numero >= -100 && numero <= 100 && decimali.length <= 2;
+  return { ok, valore: ok ? numero.toFixed(2) : null };
+}
+
 function aggiungiRighe() {
   const inputQuantita = $("ingress-quantita");
   const letturaQuantita = leggiQuantitaRicevuta(inputQuantita);
   const { quantita } = letturaQuantita;
   if (!categoriaSelezionata) {
-    $("ingress-articoli-feedback").textContent = "Seleziona prima una categoria.";
+    mostraEsitoArticolo("Seleziona prima una categoria.", "error");
     return;
   }
   if (articoliSelezionati.size === 0) {
-    $("ingress-articoli-feedback").textContent = "Seleziona almeno un articolo.";
+    mostraEsitoArticolo("Seleziona almeno un articolo.", "error");
     return;
   }
   if (!quantitaRicevutaValida(letturaQuantita)) {
-    $("ingress-articoli-feedback").textContent =
-      "Inserisci una quantità valida, da 0,001 a 999.999.999,999, con massimo 3 decimali.";
-    inputQuantita.focus();
+    mostraEsitoArticolo(
+      "Inserisci una quantità valida, da 0,001 a 999.999.999,999, con massimo 3 decimali.",
+      "error",
+    );
     return;
   }
 
   const inputTemperatura = $("ingress-temperatura");
-  if (!inputTemperatura.checkValidity()) {
-    $("ingress-articoli-feedback").textContent =
-      "Inserisci una temperatura compresa tra -100 e 100 °C, con massimo 2 decimali.";
-    inputTemperatura.focus();
+  const letturaTemperatura = leggiTemperaturaIngresso(inputTemperatura);
+  if (!letturaTemperatura.ok) {
+    mostraEsitoArticolo(
+      "Inserisci una temperatura compresa tra -100 e 100 °C, con massimo 2 decimali.",
+      "error",
+    );
     return;
   }
   const lottoFornitore = $("ingress-lotto-fornitore").value.trim();
@@ -1077,28 +1106,33 @@ function aggiungiRighe() {
     const completiOk = campiBovini.codice && campiBovini.nascita && campiBovini.ingrasso
       && campiBovini.paeseSezionamento && campiBovini.bolloSezionamento;
     if (!baseOk || (!importazioneIncompleta && !completiOk)) {
-      $("ingress-articoli-feedback").textContent = importazioneIncompleta
+      mostraEsitoArticolo(importazioneIncompleta
         ? "Per la carne importata senza dati completi servono categoria di carcassa, data di macellazione, bollo del macello e paese di macellazione."
-        : "Per vitello, vitellone e bovino adulto servono categoria di carcassa, data di macellazione, codice di riferimento, bollo del macello, paesi di nascita, allevamento e macellazione, paese e numero del laboratorio di sezionamento.";
+        : "Per vitello, vitellone e bovino adulto servono categoria di carcassa, data di macellazione, codice di riferimento, bollo del macello, paesi di nascita, allevamento e macellazione, paese e numero del laboratorio di sezionamento.",
+      "error");
       return;
     }
     if (dataDocumento && campiBovini.dataMacellazione > dataDocumento) {
-      $("ingress-articoli-feedback").textContent =
-        "La data di macellazione non può essere successiva alla data del documento.";
-      $("ingress-data-macellazione").focus();
+      mostraEsitoArticolo(
+        "La data di macellazione non può essere successiva alla data del documento.",
+        "error",
+      );
       return;
     }
   }
   if (carne1337) {
     if (!lottoFornitore) {
-      $("ingress-articoli-feedback").textContent =
-        "Per suino, agnello, capretto e pollame serve il lotto del fornitore.";
-      $("ingress-lotto-fornitore").focus();
+      mostraEsitoArticolo(
+        "Per suino, agnello, capretto e pollame serve il lotto del fornitore.",
+        "error",
+      );
       return;
     }
     if (!campi1337.allevato || !campi1337.macellato) {
-      $("ingress-articoli-feedback").textContent =
-        "Indicare dove l'animale è stato allevato e dove è stato macellato.";
+      mostraEsitoArticolo(
+        "Indicare dove l'animale è stato allevato e dove è stato macellato.",
+        "error",
+      );
       return;
     }
   }
@@ -1117,13 +1151,10 @@ function aggiungiRighe() {
   const tipoData = $("ingress-tipo-data").value;
   const dataLotto = $("ingress-data-lotto").value;
   if (tipoData && !dataLotto) {
-    $("ingress-articoli-feedback").textContent = "Inserisci la data indicata dal fornitore.";
-    $("ingress-data-lotto").focus();
+    mostraEsitoArticolo("Inserisci la data indicata dal fornitore.", "error");
     return;
   }
-  const temperaturaIngresso = inputTemperatura.value === ""
-    ? null
-    : Number(inputTemperatura.value).toFixed(2);
+  const temperaturaIngresso = letturaTemperatura.valore;
 
   const selezionati = articoliAttivi().filter((articolo) =>
     articoliSelezionati.has(String(articolo.id)));
@@ -1162,12 +1193,16 @@ function aggiungiRighe() {
       temperaturaIngresso,
     });
   });
+  if (selezionati.length === 0) {
+    mostraEsitoArticolo("Seleziona almeno un articolo.", "error");
+    return;
+  }
   const messaggioAggiunta = `${selezionati.length} ${selezionati.length === 1 ? "articolo aggiunto" : "articoli aggiunti"} al riepilogo.`;
   azzeraCampiArticoloIngresso();
   $("ingress-error").textContent = "";
   $("ingress-error").classList.remove("success");
   aggiornaRiepilogo();
-  $("ingress-articoli-feedback").textContent = messaggioAggiunta;
+  mostraEsitoArticolo(messaggioAggiunta, "success");
 }
 
 function pulisciErroreIntestazione() {
@@ -1600,7 +1635,7 @@ export function initIngressoMerce() {
   $("btn-aggiungi-ingresso").addEventListener("click", aggiungiRighe);
   $("btn-ingresso-step-2").addEventListener("click", () => {
     if (righeIngresso.length === 0) {
-      $("ingress-articoli-feedback").textContent = "Aggiungi almeno un articolo prima di continuare.";
+      mostraEsitoArticolo("Aggiungi almeno un articolo prima di continuare.", "error");
       return;
     }
     aggiornaRiepilogo();

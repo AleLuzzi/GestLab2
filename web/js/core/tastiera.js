@@ -68,11 +68,23 @@ export function modoQuantita(unita) {
   return "decimale";
 }
 
+function numeroLocalizzato(value) {
+  let testo = String(value).trim().replace(/[\s\u00a0\u202f]/g, "");
+  const virgola = testo.lastIndexOf(",");
+  const punto = testo.lastIndexOf(".");
+  if (virgola >= 0 && punto >= 0) {
+    testo = virgola > punto
+      ? testo.replaceAll(".", "").replace(",", ".")
+      : testo.replaceAll(",", "");
+  } else if (virgola >= 0) {
+    testo = testo.replace(",", ".");
+  }
+  return Number(testo);
+}
+
 export function unitaIntereDaValore(value, modo) {
   if (value === null || value === undefined || String(value).trim() === "") return 0;
-  const numero = typeof value === "number"
-    ? value
-    : Number(String(value).trim().replace(/\s/g, "").replace(",", "."));
+  const numero = typeof value === "number" ? value : numeroLocalizzato(value);
   if (!Number.isFinite(numero) || numero < 0) return 0;
   return modo === "pz" ? Math.round(numero) : Math.round(numero * 1000);
 }
