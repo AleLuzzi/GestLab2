@@ -2,7 +2,11 @@ import { api } from "../api/client.js";
 import { $ } from "../core/dom.js";
 import { registraScanner } from "../core/scanner.js?v=20261121-5";
 import { alCambioTastiera, montaTastieraQwerty } from "../core/qwerty.js?v=20261207-2";
-import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-3";
+import {
+  collegaTastieraQuantita,
+  modoQuantita,
+  unitaIntereDaValore,
+} from "../core/tastiera.js?v=20261215-1";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
 import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";
 import {
@@ -1037,7 +1041,8 @@ function azzeraCampiArticoloIngresso() {
 
 function aggiungiRighe() {
   const inputQuantita = $("ingress-quantita");
-  const quantita = inputQuantita.valueAsNumber;
+  const letturaQuantita = leggiQuantitaRicevuta(inputQuantita);
+  const { quantita } = letturaQuantita;
   if (!categoriaSelezionata) {
     $("ingress-articoli-feedback").textContent = "Seleziona prima una categoria.";
     return;
@@ -1046,7 +1051,7 @@ function aggiungiRighe() {
     $("ingress-articoli-feedback").textContent = "Seleziona almeno un articolo.";
     return;
   }
-  if (!Number.isFinite(quantita) || !inputQuantita.checkValidity()) {
+  if (!quantitaRicevutaValida(letturaQuantita)) {
     $("ingress-articoli-feedback").textContent =
       "Inserisci una quantità valida, da 0,001 a 999.999.999,999, con massimo 3 decimali.";
     inputQuantita.focus();
@@ -1483,6 +1488,19 @@ function unitaQuantitaIngresso() {
   return unita.size === 1 ? [...unita][0] : "kg";
 }
 
+function leggiQuantitaRicevuta(input) {
+  const modo = modoQuantita(unitaQuantitaIngresso());
+  const unitaIntere = unitaIntereDaValore(input.value, modo);
+  const quantita = modo === "pz" ? unitaIntere : unitaIntere / 1000;
+  return { quantita, modo, unitaIntere };
+}
+
+function quantitaRicevutaValida({ quantita, modo, unitaIntere }) {
+  if (!Number.isFinite(quantita) || unitaIntere <= 0) return false;
+  if (modo === "pz") return unitaIntere >= 1 && unitaIntere <= 999_999_999;
+  return quantita >= 0.001 && quantita <= 999_999_999.999;
+}
+
 export function initIngressoMerce() {
   collegaTastieraTesto($("ingress-lotto-fornitore"), {
     titolo: "Lotto fornitore",
@@ -1501,7 +1519,10 @@ export function initIngressoMerce() {
     chiaveRecenti: "gestlab-bolli-sezionamento-recenti",
   });
   collegaTastieraQuantita($("ingress-ddt"), { modalita: "testo" });
-  collegaTastieraQuantita($("ingress-quantita"), { unita: unitaQuantitaIngresso });
+  const inputQuantitaIngresso = $("ingress-quantita");
+  inputQuantitaIngresso.type = "text";
+  inputQuantitaIngresso.setAttribute("inputmode", "none");
+  collegaTastieraQuantita(inputQuantitaIngresso, { unita: unitaQuantitaIngresso });
   const mostraDisegno = $("config-ingresso-mostra-disegno");
   mostraDisegno.checked = localStorage.getItem(MOSTRA_DISEGNO_INGRESSO_KEY) !== "false";
   mostraDisegno.addEventListener("change", () => {

@@ -88,10 +88,24 @@ function massimoDaCampo(input, modo) {
 }
 
 function leggiUnitaIntere(input, modo) {
-  if (input.type === "number" && input.value !== "" && Number.isFinite(input.valueAsNumber)) {
+  const grezzo = String(input.value ?? "").trim();
+  if (grezzo === "") return 0;
+  if (
+    input.type === "number"
+    && !grezzo.includes(",")
+    && Number.isFinite(input.valueAsNumber)
+  ) {
     return unitaIntereDaValore(input.valueAsNumber, modo);
   }
-  return unitaIntereDaValore(input.value, modo);
+  return unitaIntereDaValore(grezzo, modo);
+}
+
+function testoValoreQuantitaCampo(unitaIntere, modo) {
+  if (modo === "pz") return String(unitaIntere);
+  return new Intl.NumberFormat("it-IT", {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  }).format((Number(unitaIntere) || 0) / 1000);
 }
 
 function testoQuantita(unitaIntere, modo, suffisso) {
@@ -134,7 +148,7 @@ function scriviCampo() {
   } else if (modo === "pz") {
     input.value = String(unitaIntere);
   } else {
-    input.value = (unitaIntere / 1000).toFixed(3);
+    input.value = testoValoreQuantitaCampo(unitaIntere, modo);
   }
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
