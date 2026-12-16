@@ -1,5 +1,5 @@
 import { initAuth } from "./core/auth.js?v=20261114-4";
-import { initNavigation } from "./core/navigation.js?v=20261215-2";
+import { initNavigation } from "./core/navigation.js?v=20261216-1";
 import { initScanner } from "./core/scanner.js?v=20261121-5";
 import { initTastieraVirtuale } from "./core/tastiera.js?v=20261215-2";
 import { initPreferenzaTastiera } from "./core/qwerty.js?v=20261207-2";

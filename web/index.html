@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261215-2" />
+  <link rel="stylesheet" href="/static/app.css?v=20261216-1" />
 </head>
 <body>
   <!-- Login view -->
@@ -139,20 +139,10 @@
             <span class="config-icon">🛡️</span>
             <span class="config-name">Admin</span>
           </button>
-          <div class="config-card config-options-card">
+          <button class="config-card" data-view="opzioni-gestlab" type="button">
             <span class="config-icon">⚙️</span>
             <span class="config-name">Opzioni varie GestLab</span>
-            <label class="config-option">
-              <input id="config-ingresso-mostra-disegno" type="checkbox" checked />
-              Mostra disegno dei tagli in ingresso merce
-            </label>
-            <span class="action-subtitle">Disattiva per selezionare i tagli solo tramite pulsanti.</span>
-            <label class="config-option">
-              <input id="config-tastiera-alfabetica" type="checkbox" />
-              Lettere in ordine alfabetico
-            </label>
-            <span class="action-subtitle">Vale per i tagli e per i paesi. Due righe da A a Z.</span>
-          </div>
+          </button>
         </div>
       </section>
 
@@ -677,6 +667,30 @@
             </table>
           </div>
           <div id="sales-receipt-history-status" class="sales-checkout-status" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Opzioni varie GestLab -->
+      <section id="view-opzioni-gestlab" class="panel">
+        <div class="panel-head">
+          <h2>Opzioni varie GestLab</h2>
+          <button id="btn-back-opzioni-gestlab" class="btn ghost" type="button">Torna a Configurazioni</button>
+        </div>
+        <div class="form-card gestlab-opzioni">
+          <label class="config-option gestlab-opzione-toggle">
+            <input id="config-ingresso-mostra-disegno" type="checkbox" checked />
+            <span class="gestlab-opzione-testo">
+              <span class="gestlab-opzione-titolo">Mostra disegno dei tagli in ingresso merce</span>
+              <span class="action-subtitle">Disattiva per selezionare i tagli solo tramite pulsanti.</span>
+            </span>
+          </label>
+          <label class="config-option gestlab-opzione-toggle">
+            <input id="config-tastiera-alfabetica" type="checkbox" />
+            <span class="gestlab-opzione-testo">
+              <span class="gestlab-opzione-titolo">Lettere in ordine alfabetico</span>
+              <span class="action-subtitle">Vale per i tagli e per i paesi. Due righe da A a Z.</span>
+            </span>
+          </label>
         </div>
       </section>
 

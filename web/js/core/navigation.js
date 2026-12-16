@@ -68,6 +68,7 @@ export function initNavigation() {
   $("btn-back-from-ingresso").addEventListener("click", showLanding);
   $("btn-back-progressivi").addEventListener("click", () => switchView("configurazioni"));
   $("btn-back-dipendenti").addEventListener("click", () => switchView("configurazioni"));
+  $("btn-back-opzioni-gestlab").addEventListener("click", () => switchView("configurazioni"));
   ["articoli", "categorie", "categorie-carcassa", "paesi", "reparti", "fornitori", "admin"].forEach((view) => {
     $(`btn-back-${view}`).addEventListener("click", () => switchView("configurazioni"));
   });

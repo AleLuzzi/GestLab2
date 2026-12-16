@@ -309,9 +309,6 @@ input[type="number"] {
   min-height: 160px;
   background: var(--bg-2);
 }
-.config-options-card { cursor: default; justify-content: flex-start; }
-.config-options-card:hover { transform: none; }
-.config-options-card .config-icon { margin-bottom: 12px; }
 .config-option {
   display: flex;
   align-items: flex-start;
@@ -322,6 +319,31 @@ input[type="number"] {
   cursor: pointer;
 }
 .config-option input { flex: 0 0 auto; }
+#view-opzioni-gestlab .panel-head .btn { min-height: 65px; font-size: 18px; }
+#view-opzioni-gestlab .gestlab-opzioni { max-width: 720px; }
+#view-opzioni-gestlab .gestlab-opzione-toggle {
+  min-height: 70px;
+  padding: 16px 18px;
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  align-items: flex-start;
+  gap: 16px;
+}
+#view-opzioni-gestlab .gestlab-opzione-toggle input {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  margin-top: 4px;
+}
+#view-opzioni-gestlab .gestlab-opzione-titolo {
+  display: block;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+#view-opzioni-gestlab .gestlab-opzione-testo .action-subtitle { font-size: 16px; }
 .config-icon {
   font-size: 32px;
   margin-bottom: 12px;
