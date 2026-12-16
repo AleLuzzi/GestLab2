@@ -220,8 +220,10 @@
                   <input type="text" id="ingress-lotto-fornitore" maxlength="64" autocomplete="off" inputmode="none" readonly aria-haspopup="dialog" />
                 </div>
                 <div class="ingresso-campo campo-bovino">
-                  <span class="ingresso-etichetta" id="ingress-categoria-etichetta">Categoria</span>
-                  <button type="button" id="ingress-categoria-bovina-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-categoria-etichetta">Seleziona categoria</button>
+                  <button type="button" id="ingress-categoria-bovina-apri" class="scelta-lancio scelta-lancio-interna" data-vuoto="true" aria-haspopup="dialog" aria-labelledby="ingress-categoria-etichetta">
+                    <span class="ingresso-etichetta-interna" id="ingress-categoria-etichetta">Categoria</span>
+                    <span class="ingresso-scelta-valore" data-vuoto="true">Seleziona categoria</span>
+                  </button>
                   <select id="ingress-categoria-bovina" hidden tabindex="-1" aria-hidden="true"></select>
                 </div>
                 <div class="ingresso-campo ingresso-campo-origine" id="ingress-origine-campo">
@@ -234,14 +236,14 @@
               <section class="ingresso-blocco" id="ingresso-blocco-filiera" aria-labelledby="ingresso-sez-filiera" hidden>
                 <h4 id="ingresso-sez-filiera">Filiera e provenienza</h4>
                 <div id="ingress-bovina" hidden>
-                  <div class="ingresso-rapidi">
+                  <div class="ingresso-filiera-barra" role="group" aria-label="Scorciatoie filiera">
                     <button type="button" id="ingress-stesso-paese" class="btn ingresso-btn-azione">⚡ Stesso paese per nascita, allevamento e macellazione</button>
                     <button type="button" id="ingress-filiera-italia" class="btn ingresso-btn-italia" aria-pressed="false">Tutta filiera ITALIA</button>
+                    <button type="button" id="ingress-import-incompleto" class="ingresso-switch" aria-pressed="false">
+                      <span class="ingresso-switch-pista" aria-hidden="true"><span class="ingresso-switch-cursore"></span></span>
+                      <span class="ingresso-switch-testo">Carne importata senza dati completi (art. 15 del regolamento (CE) n. 1760/2000)</span>
+                    </button>
                   </div>
-                  <button type="button" id="ingress-import-incompleto" class="ingresso-switch" aria-pressed="false">
-                    <span class="ingresso-switch-pista" aria-hidden="true"><span class="ingresso-switch-cursore"></span></span>
-                    <span class="ingresso-switch-testo">Carne importata senza dati completi (art. 15 del regolamento (CE) n. 1760/2000)</span>
-                  </button>
                   <div class="ingresso-filiera-fasi">
                     <div id="ingress-bovina-completa" class="ingresso-filiera-riga-duo">
                       <section class="ingresso-filiera-gruppo ingresso-filiera-gruppo-nascita" aria-labelledby="ingress-filiera-titolo-nascita">
@@ -368,7 +370,7 @@
                 </div>
               </section>
 
-              <section class="ingresso-blocco ingresso-blocco-controllo" aria-labelledby="ingresso-sez-controllo">
+              <section class="ingresso-blocco ingresso-blocco-controllo" id="ingresso-blocco-controllo" aria-labelledby="ingresso-sez-controllo" hidden>
                 <h4 id="ingresso-sez-controllo">Controllo ingresso e note</h4>
                 <div class="ingresso-controllo-riga">
                   <div class="ingresso-griglia ingresso-griglia-3 ingresso-controllo-principale">
@@ -412,12 +414,14 @@
                     <label for="ingress-note-lotto">Note lotto</label>
                     <textarea id="ingress-note-lotto" maxlength="500" rows="1" placeholder="Facoltative"></textarea>
                   </div>
-                  <div class="ingresso-campo ingresso-campo-anteprima" id="ingress-anteprima-campo" hidden>
-                    <span class="ingresso-etichetta" id="ingress-anteprima-etichetta">Etichetta</span>
-                    <button type="button" id="ingress-anteprima-apri" class="btn ingresso-btn-anteprima" aria-haspopup="dialog" aria-labelledby="ingress-anteprima-etichetta">Anteprima etichetta</button>
-                  </div>
                 </div>
               </section>
+              <div class="ingresso-anteprima-riga" id="ingress-anteprima-riga" hidden>
+                <div class="ingresso-campo ingresso-campo-anteprima" id="ingress-anteprima-campo" hidden>
+                  <span class="ingresso-etichetta" id="ingress-anteprima-etichetta">Etichetta</span>
+                  <button type="button" id="ingress-anteprima-apri" class="btn ingresso-btn-anteprima" aria-haspopup="dialog" aria-labelledby="ingress-anteprima-etichetta">Anteprima etichetta</button>
+                </div>
+              </div>
               <p id="ingress-bovina-anteprima" hidden aria-hidden="true"></p>
               <p id="ingress-1337-anteprima" hidden aria-hidden="true"></p>
             </div>

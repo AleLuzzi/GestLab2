@@ -100,6 +100,11 @@ const ORDINE_CATEGORIE_INGRESSO = [
   "Condimento",
   "Preparato",
 ];
+const CATEGORIE_CONTROLLO_INGRESSO = new Set(["Condimento", "Preparato"]);
+
+function categoriaRichiedeControlloIngresso(categoria) {
+  return CATEGORIE_CONTROLLO_INGRESSO.has(categoria);
+}
 /** @type {"anteriore"|"posteriore"} */
 let quartoBovino = "anteriore";
 let origineUnica = false;
@@ -695,8 +700,15 @@ function aggiornaLancioCategoria() {
   const etichetta = select.selectedIndex >= 0
     ? select.options[select.selectedIndex]?.textContent || ""
     : "";
-  bottone.dataset.vuoto = String(!select.value);
-  bottone.textContent = select.value ? etichetta : "Seleziona categoria";
+  const vuoto = !select.value;
+  bottone.dataset.vuoto = String(vuoto);
+  const valore = bottone.querySelector(".ingresso-scelta-valore");
+  if (valore) {
+    valore.textContent = vuoto ? "Seleziona categoria" : etichetta;
+    valore.dataset.vuoto = String(vuoto);
+  } else {
+    bottone.textContent = vuoto ? "Seleziona categoria" : etichetta;
+  }
 }
 
 function scriviPaese(lancio, valore) {
@@ -743,19 +755,35 @@ async function scegliStessoPaese() {
   aggiornaAnteprimaIdentita();
 }
 
+function azzeraControlloIngressoFacoltativo() {
+  $("ingress-note-lotto").value = "";
+  $("ingress-tipo-data").value = "";
+  $("ingress-data-lotto").value = "";
+  $("ingress-temperatura").value = "";
+  aggiornaControlliData();
+  aggiornaChipTemperatura();
+}
+
 function aggiornaCampiBovini() {
   const blocco = $("ingress-bovina");
   const blocco1337 = $("ingress-1337");
   const campoOrigine = $("ingress-origine-campo");
   const filiera = $("ingresso-blocco-filiera");
+  const bloccoControllo = $("ingresso-blocco-controllo");
   if (!blocco || !campoOrigine) return;
   const bovino = categoriaRichiedeIdentitaBovina(categoriaSelezionata);
   const carne1337 = categoriaRichiedeIdentita1337(categoriaSelezionata);
+  const controlloIngresso = categoriaRichiedeControlloIngresso(categoriaSelezionata);
+  if (bloccoControllo) bloccoControllo.hidden = !controlloIngresso;
+  if (!controlloIngresso) azzeraControlloIngressoFacoltativo();
   blocco.hidden = !bovino;
   if (blocco1337) blocco1337.hidden = !carne1337;
   if (filiera) filiera.hidden = !bovino && !carne1337;
+  const anteprimaRiga = $("ingress-anteprima-riga");
   const anteprimaCampo = $("ingress-anteprima-campo");
-  if (anteprimaCampo) anteprimaCampo.hidden = !bovino && !carne1337;
+  const mostraAnteprima = bovino || carne1337;
+  if (anteprimaRiga) anteprimaRiga.hidden = !mostraAnteprima;
+  if (anteprimaCampo) anteprimaCampo.hidden = !mostraAnteprima;
   campoOrigine.hidden = bovino || carne1337;
   document.querySelectorAll(".campo-bovino").forEach((nodo) => {
     nodo.hidden = !bovino;
@@ -1152,14 +1180,29 @@ function aggiungiRighe() {
     return;
   }
 
-  const inputTemperatura = $("ingress-temperatura");
-  const letturaTemperatura = leggiTemperaturaIngresso(inputTemperatura);
-  if (!letturaTemperatura.ok) {
-    mostraEsitoArticolo(
-      "Inserisci una temperatura compresa tra -100 e 100 °C, con massimo 2 decimali.",
-      "error",
-    );
-    return;
+  const controlloIngresso = categoriaRichiedeControlloIngresso(categoriaSelezionata);
+  let temperaturaIngresso = null;
+  let noteLotto = "";
+  let tipoData = "";
+  let dataLotto = "";
+  if (controlloIngresso) {
+    const inputTemperatura = $("ingress-temperatura");
+    const letturaTemperatura = leggiTemperaturaIngresso(inputTemperatura);
+    if (!letturaTemperatura.ok) {
+      mostraEsitoArticolo(
+        "Inserisci una temperatura compresa tra -100 e 100 °C, con massimo 2 decimali.",
+        "error",
+      );
+      return;
+    }
+    temperaturaIngresso = letturaTemperatura.valore;
+    noteLotto = $("ingress-note-lotto").value.trim();
+    tipoData = $("ingress-tipo-data").value;
+    dataLotto = $("ingress-data-lotto").value;
+    if (tipoData && !dataLotto) {
+      mostraEsitoArticolo("Inserisci la data indicata dal fornitore.", "error");
+      return;
+    }
   }
   const lottoFornitore = $("ingress-lotto-fornitore").value.trim();
   const bovino = categoriaRichiedeIdentitaBovina(categoriaSelezionata);
@@ -1214,15 +1257,6 @@ function aggiungiRighe() {
         origineUnica,
       })
       : $("ingress-origine").value.trim());
-  const noteLotto = $("ingress-note-lotto").value.trim();
-  const tipoData = $("ingress-tipo-data").value;
-  const dataLotto = $("ingress-data-lotto").value;
-  if (tipoData && !dataLotto) {
-    mostraEsitoArticolo("Inserisci la data indicata dal fornitore.", "error");
-    return;
-  }
-  const temperaturaIngresso = letturaTemperatura.valore;
-
   const selezionati = articoliAttivi().filter((articolo) =>
     articoliSelezionati.has(String(articolo.id)));
   selezionati.forEach((articolo) => {

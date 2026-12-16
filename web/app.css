@@ -1520,6 +1520,46 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   white-space: nowrap;
   font-size: 15px;
 }
+.scelta-lancio-interna {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 0;
+  white-space: normal;
+  text-align: left;
+}
+.ingresso-etichetta-interna {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.1;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.ingresso-scelta-valore {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.2;
+  color: var(--text);
+}
+.scelta-lancio-interna[data-vuoto="true"] .ingresso-scelta-valore {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.ingresso-scheda-compatta .scelta-lancio-interna {
+  min-height: 56px;
+  padding: 6px 10px;
+}
+.ingresso-scheda-compatta .scelta-lancio-interna .ingresso-scelta-valore {
+  font-size: 14px;
+}
 .ingresso-scheda-compatta #ingress-lotto-fornitore,
 .ingresso-scheda-compatta #ingress-codice-riferimento {
   min-height: 56px;
@@ -1705,6 +1745,48 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   grid-template-columns: minmax(0, 1.7fr) minmax(220px, 0.8fr);
   gap: 16px;
 }
+.ingresso-filiera-barra {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+}
+.ingresso-filiera-barra > .ingresso-btn-azione,
+.ingresso-filiera-barra > .ingresso-btn-italia {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.ingresso-filiera-barra > .ingresso-btn-italia {
+  flex: 0.85 1 0;
+}
+.ingresso-filiera-barra > .ingresso-switch {
+  flex: 1.25 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.ingresso-filiera-barra .ingresso-switch-pista {
+  flex: 0 0 56px;
+  height: 30px;
+}
+.ingresso-filiera-barra .ingresso-switch-cursore {
+  width: 24px;
+  height: 24px;
+}
+.ingresso-filiera-barra .ingresso-switch[aria-pressed="true"] .ingresso-switch-cursore {
+  transform: translateX(26px);
+}
+.ingresso-filiera-barra .ingresso-switch-testo {
+  min-width: 0;
+}
 .ingresso-btn-azione,
 .ingresso-btn-italia {
   width: 100%;
@@ -1771,6 +1853,14 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   transition: transform 0.15s ease;
 }
 .ingresso-switch[aria-pressed="true"] .ingresso-switch-cursore { transform: translateX(30px); }
+.ingresso-anteprima-riga {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+.ingresso-anteprima-riga .ingresso-campo-anteprima {
+  min-width: 200px;
+}
 .ingresso-blocco-controllo h4 { margin-bottom: 10px; }
 .ingresso-controllo-riga {
   display: flex;
@@ -1873,6 +1963,14 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   .ingresso-griglia-2,
   .ingresso-griglia-3,
   .ingresso-rapidi { grid-template-columns: 1fr; }
+  .ingresso-filiera-barra {
+    flex-wrap: wrap;
+  }
+  .ingresso-filiera-barra > .ingresso-btn-azione,
+  .ingresso-filiera-barra > .ingresso-btn-italia,
+  .ingresso-filiera-barra > .ingresso-switch {
+    flex: 1 1 100%;
+  }
   .ingresso-filiera-riga-duo { grid-template-columns: 1fr; }
   .ingresso-filiera-gruppo-macellazione .ingresso-griglia-3 { grid-template-columns: 1fr; }
   .ingresso-controllo-riga {
