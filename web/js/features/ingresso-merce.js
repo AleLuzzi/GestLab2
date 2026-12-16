@@ -754,6 +754,8 @@ function aggiornaCampiBovini() {
   blocco.hidden = !bovino;
   if (blocco1337) blocco1337.hidden = !carne1337;
   if (filiera) filiera.hidden = !bovino && !carne1337;
+  const anteprimaCampo = $("ingress-anteprima-campo");
+  if (anteprimaCampo) anteprimaCampo.hidden = !bovino && !carne1337;
   campoOrigine.hidden = bovino || carne1337;
   document.querySelectorAll(".campo-bovino").forEach((nodo) => {
     nodo.hidden = !bovino;
@@ -764,7 +766,12 @@ function aggiornaCampiBovini() {
   if (!bovino) {
     const anteprima = $("ingress-bovina-anteprima");
     if (anteprima) anteprima.textContent = "";
-  } else {
+  }
+  if (!carne1337) {
+    const anteprima1337 = $("ingress-1337-anteprima");
+    if (anteprima1337) anteprima1337.textContent = "";
+  }
+  if (bovino) {
     const select = $("ingress-categoria-bovina");
     const precedente = select.value;
     select.replaceChildren();
@@ -902,6 +909,66 @@ function leggiCampi1337() {
 function aggiornaAnteprimaIdentita() {
   aggiornaAnteprimaBovina();
   aggiornaAnteprima1337();
+}
+
+function testoAnteprimaEtichettaCorrente() {
+  if (categoriaRichiedeIdentitaBovina(categoriaSelezionata)) {
+    return $("ingress-bovina-anteprima")?.textContent?.trim() || "";
+  }
+  if (categoriaRichiedeIdentita1337(categoriaSelezionata)) {
+    return $("ingress-1337-anteprima")?.textContent?.trim() || "";
+  }
+  return "";
+}
+
+let dialogAnteprimaEtichetta = null;
+
+function assicuratiDialogAnteprimaEtichetta() {
+  if (dialogAnteprimaEtichetta) return dialogAnteprimaEtichetta;
+  const dialog = document.createElement("dialog");
+  dialog.className = "paesi-dialog ingresso-anteprima-dialog";
+  dialog.setAttribute("aria-labelledby", "ingress-anteprima-dialog-titolo");
+  const testata = document.createElement("div");
+  testata.className = "paesi-dialog-testata";
+  const titolo = document.createElement("h2");
+  titolo.id = "ingress-anteprima-dialog-titolo";
+  titolo.textContent = "Anteprima etichetta";
+  const chiudi = document.createElement("button");
+  chiudi.type = "button";
+  chiudi.className = "btn ghost paesi-annulla";
+  chiudi.textContent = "Chiudi";
+  chiudi.addEventListener("click", () => dialog.close());
+  testata.append(titolo, chiudi);
+  const corpo = document.createElement("p");
+  corpo.className = "ingresso-anteprima-corpo";
+  corpo.dataset.anteprimaCorpo = "true";
+  const azioni = document.createElement("div");
+  azioni.className = "paesi-dialog-azioni";
+  const conferma = document.createElement("button");
+  conferma.type = "button";
+  conferma.className = "btn primary";
+  conferma.textContent = "Chiudi";
+  conferma.addEventListener("click", () => dialog.close());
+  azioni.appendChild(conferma);
+  dialog.append(testata, corpo, azioni);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    dialog.close();
+  });
+  document.body.appendChild(dialog);
+  dialogAnteprimaEtichetta = dialog;
+  return dialog;
+}
+
+function apriAnteprimaEtichetta() {
+  aggiornaAnteprimaIdentita();
+  const dialog = assicuratiDialogAnteprimaEtichetta();
+  const corpo = dialog.querySelector("[data-anteprima-corpo]");
+  const testo = testoAnteprimaEtichettaCorrente();
+  corpo.textContent = testo
+    || "Compila i dati di filiera e identificazione per vedere l'anteprima dell'etichetta.";
+  corpo.dataset.vuoto = String(!testo);
+  dialog.showModal();
 }
 
 function aggiornaAnteprimaBovina() {
@@ -1602,6 +1669,7 @@ export function initIngressoMerce() {
     if (tipo) applicaTipoData(tipo.dataset.tipoData);
   });
   $("ingress-categoria-bovina-apri")?.addEventListener("click", scegliCategoriaBovina);
+  $("ingress-anteprima-apri")?.addEventListener("click", apriAnteprimaEtichetta);
   $("ingress-import-incompleto")?.addEventListener("click", () => {
     impostaImportazioneIncompleta(!importazioneIncompleta);
     aggiornaAnteprimaIdentita();
