@@ -931,6 +931,15 @@ input[type="number"] {
   margin-bottom: 0;
 }
 #trace-work-form { max-width: none; }
+#trace-work-form .trace-work-meta-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  flex-wrap: nowrap;
+}
+#trace-work-form .trace-work-meta-row > label {
+  flex: unset;
+  min-width: 0;
+}
 .trace-work-steps { margin-top: 20px; }
 .trace-work-steps li { padding: 0; }
 .trace-work-steps button {
