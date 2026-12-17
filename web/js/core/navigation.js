@@ -81,7 +81,7 @@ export function initNavigation() {
   $("btn-ingresso-merce").addEventListener("click", openIngressoMerce);
   $("btn-configurazioni").addEventListener("click", openConfigurazioni);
   $("btn-back-home").addEventListener("click", showLanding);
-  $("btn-back-from-ingresso").addEventListener("click", showLanding);
+  $("btn-back-from-ingresso")?.addEventListener("click", showLanding);
   $("btn-back-progressivi").addEventListener("click", () => switchView("configurazioni"));
   $("btn-back-dipendenti").addEventListener("click", () => switchView("configurazioni"));
   $("btn-back-opzioni-gestlab").addEventListener("click", () => switchView("configurazioni"));
