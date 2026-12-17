@@ -149,6 +149,24 @@ async function scegliFornitore() {
   $("ingress-ddt").focus();
 }
 
+function stepIngressoAttivo() {
+  const attivo = $("view-ingresso-merce")?.querySelector(".ingresso-step.active");
+  return attivo ? Number(attivo.dataset.step) : 1;
+}
+
+function aggiornaContestoFiliera() {
+  const nodo = $("ingress-filiera-contesto");
+  if (!nodo) return;
+  const nome = $("ingress-articolo-nome");
+  const testo = nome?.textContent?.trim() || "";
+  const vuoto = !testo || nome?.dataset.vuoto === "true";
+  const quantita = $("ingress-quantita")?.value?.trim() || "";
+  const unita = $("ingress-unita-etichetta")?.textContent?.trim() || "kg";
+  nodo.textContent = vuoto
+    ? "Nessun articolo selezionato. Torna agli articoli."
+    : `${testo}${quantita ? ` · ${quantita} ${unita}` : ""}`;
+}
+
 function mostraStep(numero) {
   const pannello = $("view-ingresso-merce");
   pannello.querySelectorAll(".ingresso-step").forEach((step) => {
@@ -164,6 +182,7 @@ function mostraStep(numero) {
   });
   $("ingress-error").textContent = "";
   $("ingress-error").classList.remove("success");
+  if (numero === 3) aggiornaContestoFiliera();
 }
 
 function aggiornaRiepilogo() {
@@ -186,8 +205,10 @@ function aggiornaRiepilogo() {
     ).join(" · ")
     : "0";
   $("ingress-conteggio").textContent = `${conteggio} ${conteggio === 1 ? "articolo" : "articoli"}`;
-  const vaiRiepilogo = $("btn-ingresso-step-2");
-  if (vaiRiepilogo) vaiRiepilogo.textContent = `Vai al riepilogo (${conteggio})`;
+  const etichettaRiepilogo = `Vai al riepilogo (${conteggio})`;
+  $("view-ingresso-merce")?.querySelectorAll("[data-vai-riepilogo]").forEach((pulsante) => {
+    pulsante.textContent = etichettaRiepilogo;
+  });
 
   const container = $("ingress-riepilogo-righe");
   container.replaceChildren();
@@ -799,6 +820,11 @@ function aggiornaCampiBovini() {
     const anteprima1337 = $("ingress-1337-anteprima");
     if (anteprima1337) anteprima1337.textContent = "";
   }
+  const continuaFiliera = $("btn-continua-filiera");
+  const aggiungiSubito = $("btn-aggiungi-ingresso");
+  const richiedeFiliera = bovino || carne1337;
+  if (continuaFiliera) continuaFiliera.hidden = Boolean(categoriaSelezionata) && !richiedeFiliera;
+  if (aggiungiSubito) aggiungiSubito.hidden = !categoriaSelezionata || richiedeFiliera;
   if (bovino) {
     const select = $("ingress-categoria-bovina");
     const precedente = select.value;
@@ -1136,14 +1162,37 @@ function azzeraCampiArticoloIngresso() {
 }
 
 function mostraEsitoArticolo(testo, esito) {
+  const step = stepIngressoAttivo();
   const alto = $("ingress-articoli-feedback");
-  if (alto) alto.textContent = testo;
-  const basso = $("ingress-azioni-feedback");
-  if (!basso) return;
-  basso.textContent = testo;
-  basso.hidden = testo === "";
-  basso.classList.toggle("success", esito === "success");
-  basso.classList.toggle("error", esito === "error");
+  if (alto && (step !== 3 || testo === "")) alto.textContent = testo;
+  ["ingress-azioni-feedback", "ingress-filiera-feedback"].forEach((id) => {
+    const basso = $(id);
+    if (!basso) return;
+    const sulPassoFiliera = id === "ingress-filiera-feedback";
+    if (testo !== "" && sulPassoFiliera !== (step === 3)) return;
+    basso.textContent = testo;
+    basso.hidden = testo === "";
+    basso.classList.toggle("success", esito === "success");
+    basso.classList.toggle("error", esito === "error");
+  });
+}
+
+function erroreDatiArticolo() {
+  const letturaQuantita = leggiQuantitaRicevuta($("ingress-quantita"));
+  if (!categoriaSelezionata) return "Seleziona prima una categoria.";
+  if (articoliSelezionati.size === 0) return "Seleziona almeno un articolo.";
+  if (!quantitaRicevutaValida(letturaQuantita)) {
+    return "Inserisci una quantità valida, da 0,001 a 999.999.999,999, con massimo 3 decimali.";
+  }
+  if (categoriaRichiedeControlloIngresso(categoriaSelezionata)) {
+    if (!leggiTemperaturaIngresso($("ingress-temperatura")).ok) {
+      return "Inserisci una temperatura compresa tra -100 e 100 °C, con massimo 2 decimali.";
+    }
+    if ($("ingress-tipo-data").value && !$("ingress-data-lotto").value) {
+      return "Inserisci la data indicata dal fornitore.";
+    }
+  }
+  return "";
 }
 
 function pulisciEsitoArticolo() {
@@ -1161,48 +1210,23 @@ function leggiTemperaturaIngresso(input) {
 }
 
 function aggiungiRighe() {
-  const inputQuantita = $("ingress-quantita");
-  const letturaQuantita = leggiQuantitaRicevuta(inputQuantita);
-  const { quantita } = letturaQuantita;
-  if (!categoriaSelezionata) {
-    mostraEsitoArticolo("Seleziona prima una categoria.", "error");
+  const erroreBase = erroreDatiArticolo();
+  if (erroreBase) {
+    if (stepIngressoAttivo() === 3) mostraStep(2);
+    mostraEsitoArticolo(erroreBase, "error");
     return;
   }
-  if (articoliSelezionati.size === 0) {
-    mostraEsitoArticolo("Seleziona almeno un articolo.", "error");
-    return;
-  }
-  if (!quantitaRicevutaValida(letturaQuantita)) {
-    mostraEsitoArticolo(
-      "Inserisci una quantità valida, da 0,001 a 999.999.999,999, con massimo 3 decimali.",
-      "error",
-    );
-    return;
-  }
-
+  const { quantita } = leggiQuantitaRicevuta($("ingress-quantita"));
   const controlloIngresso = categoriaRichiedeControlloIngresso(categoriaSelezionata);
   let temperaturaIngresso = null;
   let noteLotto = "";
   let tipoData = "";
   let dataLotto = "";
   if (controlloIngresso) {
-    const inputTemperatura = $("ingress-temperatura");
-    const letturaTemperatura = leggiTemperaturaIngresso(inputTemperatura);
-    if (!letturaTemperatura.ok) {
-      mostraEsitoArticolo(
-        "Inserisci una temperatura compresa tra -100 e 100 °C, con massimo 2 decimali.",
-        "error",
-      );
-      return;
-    }
-    temperaturaIngresso = letturaTemperatura.valore;
+    temperaturaIngresso = leggiTemperaturaIngresso($("ingress-temperatura")).valore;
     noteLotto = $("ingress-note-lotto").value.trim();
     tipoData = $("ingress-tipo-data").value;
     dataLotto = $("ingress-data-lotto").value;
-    if (tipoData && !dataLotto) {
-      mostraEsitoArticolo("Inserisci la data indicata dal fornitore.", "error");
-      return;
-    }
   }
   const lottoFornitore = $("ingress-lotto-fornitore").value.trim();
   const bovino = categoriaRichiedeIdentitaBovina(categoriaSelezionata);
@@ -1303,6 +1327,7 @@ function aggiungiRighe() {
   $("ingress-error").textContent = "";
   $("ingress-error").classList.remove("success");
   aggiornaRiepilogo();
+  mostraStep(2);
   mostraEsitoArticolo(messaggioAggiunta, "success");
 }
 
@@ -1735,13 +1760,31 @@ export function initIngressoMerce() {
     }
   });
   $("btn-aggiungi-ingresso").addEventListener("click", aggiungiRighe);
-  $("btn-ingresso-step-2").addEventListener("click", () => {
-    if (righeIngresso.length === 0) {
-      mostraEsitoArticolo("Aggiungi almeno un articolo prima di continuare.", "error");
+  $("btn-aggiungi-filiera")?.addEventListener("click", aggiungiRighe);
+  $("btn-continua-filiera")?.addEventListener("click", () => {
+    const errore = erroreDatiArticolo();
+    if (errore) {
+      mostraEsitoArticolo(errore, "error");
       return;
     }
-    aggiornaRiepilogo();
+    const richiedeFiliera = categoriaRichiedeIdentitaBovina(categoriaSelezionata)
+      || categoriaRichiedeIdentita1337(categoriaSelezionata);
+    if (!richiedeFiliera) {
+      aggiungiRighe();
+      return;
+    }
+    pulisciEsitoArticolo();
     mostraStep(3);
+  });
+  $("view-ingresso-merce").querySelectorAll("[data-vai-riepilogo]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (righeIngresso.length === 0) {
+        mostraEsitoArticolo("Aggiungi almeno un articolo prima di continuare.", "error");
+        return;
+      }
+      aggiornaRiepilogo();
+      mostraStep(4);
+    });
   });
   $("view-ingresso-merce").querySelectorAll("[data-step-back]").forEach((button) => {
     button.addEventListener("click", () => mostraStep(Number(button.dataset.stepBack)));

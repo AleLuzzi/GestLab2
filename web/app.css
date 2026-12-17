@@ -369,6 +369,9 @@ input[type="number"] {
   padding: 0;
   list-style: none;
 }
+#view-ingresso-merce > .ingresso-steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .ingresso-steps li {
   min-height: 52px;
   display: flex;
@@ -1984,6 +1987,7 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   min-height: 56px;
   font-size: 17px;
 }
+.ingresso-azioni-articolo .btn[hidden] { display: none !important; }
 .btn.ingresso-btn-outline {
   border: 2px solid var(--accent);
   background: #fff;

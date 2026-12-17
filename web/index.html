@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261217-3" />
+  <link rel="stylesheet" href="/static/app.css?v=20261217-4" />
 </head>
 <body>
   <!-- Login view -->
@@ -199,7 +199,8 @@
         <ol class="ingresso-steps" aria-label="Passaggi ingresso merce">
           <li class="active" data-step-indicator="1">1. Intestazione</li>
           <li data-step-indicator="2">2. Articoli</li>
-          <li data-step-indicator="3">3. Riepilogo</li>
+          <li data-step-indicator="3">3. Filiera e provenienza</li>
+          <li data-step-indicator="4">4. Riepilogo</li>
         </ol>
 
         <div class="form-card ingresso-card">
@@ -266,8 +267,78 @@
                 </div>
               </div>
 
-              <section class="ingresso-blocco" id="ingresso-blocco-filiera" aria-labelledby="ingresso-sez-filiera" hidden>
-                <h4 id="ingresso-sez-filiera">Filiera e provenienza</h4>
+              <section class="ingresso-blocco ingresso-blocco-controllo" id="ingresso-blocco-controllo" aria-labelledby="ingresso-sez-controllo" hidden>
+                <h4 id="ingresso-sez-controllo">Controllo ingresso e note</h4>
+                <div class="ingresso-controllo-riga">
+                  <div class="ingresso-griglia ingresso-griglia-3 ingresso-controllo-principale">
+                    <div class="ingresso-campo">
+                      <span class="ingresso-etichetta" id="ingress-tipo-data-etichetta">Tipo di data</span>
+                      <div class="ingresso-segmenti" role="radiogroup" aria-labelledby="ingress-tipo-data-etichetta">
+                        <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="" aria-pressed="true">Nessuna data</button>
+                        <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="scadenza" aria-pressed="false">Scadenza</button>
+                        <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="tmc" aria-pressed="false">TMC</button>
+                      </div>
+                      <select id="ingress-tipo-data" hidden tabindex="-1" aria-hidden="true">
+                        <option value="">Nessuna data</option>
+                        <option value="scadenza">Data di scadenza</option>
+                        <option value="tmc">Termine minimo di conservazione (TMC)</option>
+                      </select>
+                    </div>
+                    <div class="ingresso-campo">
+                      <label for="ingress-data-lotto">Data fornitore</label>
+                      <div class="ingresso-inline">
+                        <input type="date" id="ingress-data-lotto" disabled />
+                        <div class="ingresso-chip-riga" role="group" aria-label="Data del fornitore rapida">
+                          <button type="button" class="ingresso-chip" data-data-rapida="oggi" data-target="ingress-data-lotto" disabled>Oggi</button>
+                          <button type="button" class="ingresso-chip" data-data-rapida="ieri" data-target="ingress-data-lotto" disabled>Ieri</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ingresso-campo">
+                      <label for="ingress-temperatura">Temp. (°C)</label>
+                      <div class="ingresso-inline">
+                        <input type="number" id="ingress-temperatura" min="-100" max="100" step="0.01" inputmode="decimal" placeholder="Es. 2,5" />
+                        <div class="ingresso-chip-riga ingresso-chip-riga-compatta" role="group" aria-label="Temperature frequenti">
+                          <button type="button" class="ingresso-chip" data-temperatura="1">+1°</button>
+                          <button type="button" class="ingresso-chip" data-temperatura="2">+2°</button>
+                          <button type="button" class="ingresso-chip" data-temperatura="3">+3°</button>
+                          <button type="button" class="ingresso-chip" data-temperatura="4">+4°</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ingresso-campo ingresso-campo-note">
+                    <label for="ingress-note-lotto">Note lotto</label>
+                    <textarea id="ingress-note-lotto" maxlength="500" rows="1" placeholder="Facoltative"></textarea>
+                  </div>
+                </div>
+              </section>
+              <div class="ingresso-anteprima-riga" id="ingress-anteprima-riga" hidden>
+                <div class="ingresso-campo ingresso-campo-anteprima" id="ingress-anteprima-campo" hidden>
+                  <span class="ingresso-etichetta" id="ingress-anteprima-etichetta">Etichetta</span>
+                  <button type="button" id="ingress-anteprima-apri" class="btn ingresso-btn-anteprima" aria-haspopup="dialog" aria-labelledby="ingress-anteprima-etichetta">Anteprima etichetta</button>
+                </div>
+              </div>
+              <p id="ingress-bovina-anteprima" hidden aria-hidden="true"></p>
+              <p id="ingress-1337-anteprima" hidden aria-hidden="true"></p>
+            </div>
+
+            <div class="ingresso-actions ingresso-azioni-articolo">
+              <p id="ingress-azioni-feedback" class="ingresso-feedback ingresso-azioni-feedback" role="status" aria-live="assertive" hidden></p>
+              <button class="btn ghost" type="button" data-step-back="1">← Indietro</button>
+              <div class="ingresso-azioni-destra">
+                <button id="btn-ingresso-step-2" class="btn ingresso-btn-outline" type="button" data-vai-riepilogo>Vai al riepilogo (0)</button>
+                <button id="btn-aggiungi-ingresso" class="btn primary" type="button" hidden>+ Aggiungi al riepilogo</button>
+                <button id="btn-continua-filiera" class="btn primary" type="button">Continua alla filiera</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="ingresso-step" data-step="3" aria-labelledby="ingresso-filiera-title" hidden>
+            <h3 id="ingresso-filiera-title">Filiera e provenienza</h3>
+            <p class="ingresso-help" id="ingress-filiera-contesto">Nascita, allevamento, macellazione e sezionamento dell'articolo selezionato.</p>
+            <div class="ingresso-scheda">
+              <section class="ingresso-blocco" id="ingresso-blocco-filiera" aria-labelledby="ingresso-filiera-title" hidden>
                 <div id="ingress-bovina" hidden>
                   <div class="ingresso-filiera-barra" role="group" aria-label="Scorciatoie filiera">
                     <button type="button" id="ingress-stesso-paese" class="btn ingresso-btn-azione">⚡ Stesso paese per nascita, allevamento e macellazione</button>
@@ -403,73 +474,18 @@
                 </div>
               </section>
 
-              <section class="ingresso-blocco ingresso-blocco-controllo" id="ingresso-blocco-controllo" aria-labelledby="ingresso-sez-controllo" hidden>
-                <h4 id="ingresso-sez-controllo">Controllo ingresso e note</h4>
-                <div class="ingresso-controllo-riga">
-                  <div class="ingresso-griglia ingresso-griglia-3 ingresso-controllo-principale">
-                    <div class="ingresso-campo">
-                      <span class="ingresso-etichetta" id="ingress-tipo-data-etichetta">Tipo di data</span>
-                      <div class="ingresso-segmenti" role="radiogroup" aria-labelledby="ingress-tipo-data-etichetta">
-                        <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="" aria-pressed="true">Nessuna data</button>
-                        <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="scadenza" aria-pressed="false">Scadenza</button>
-                        <button type="button" class="ingresso-chip ingresso-segmento" data-tipo-data="tmc" aria-pressed="false">TMC</button>
-                      </div>
-                      <select id="ingress-tipo-data" hidden tabindex="-1" aria-hidden="true">
-                        <option value="">Nessuna data</option>
-                        <option value="scadenza">Data di scadenza</option>
-                        <option value="tmc">Termine minimo di conservazione (TMC)</option>
-                      </select>
-                    </div>
-                    <div class="ingresso-campo">
-                      <label for="ingress-data-lotto">Data fornitore</label>
-                      <div class="ingresso-inline">
-                        <input type="date" id="ingress-data-lotto" disabled />
-                        <div class="ingresso-chip-riga" role="group" aria-label="Data del fornitore rapida">
-                          <button type="button" class="ingresso-chip" data-data-rapida="oggi" data-target="ingress-data-lotto" disabled>Oggi</button>
-                          <button type="button" class="ingresso-chip" data-data-rapida="ieri" data-target="ingress-data-lotto" disabled>Ieri</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="ingresso-campo">
-                      <label for="ingress-temperatura">Temp. (°C)</label>
-                      <div class="ingresso-inline">
-                        <input type="number" id="ingress-temperatura" min="-100" max="100" step="0.01" inputmode="decimal" placeholder="Es. 2,5" />
-                        <div class="ingresso-chip-riga ingresso-chip-riga-compatta" role="group" aria-label="Temperature frequenti">
-                          <button type="button" class="ingresso-chip" data-temperatura="1">+1°</button>
-                          <button type="button" class="ingresso-chip" data-temperatura="2">+2°</button>
-                          <button type="button" class="ingresso-chip" data-temperatura="3">+3°</button>
-                          <button type="button" class="ingresso-chip" data-temperatura="4">+4°</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="ingresso-campo ingresso-campo-note">
-                    <label for="ingress-note-lotto">Note lotto</label>
-                    <textarea id="ingress-note-lotto" maxlength="500" rows="1" placeholder="Facoltative"></textarea>
-                  </div>
-                </div>
-              </section>
-              <div class="ingresso-anteprima-riga" id="ingress-anteprima-riga" hidden>
-                <div class="ingresso-campo ingresso-campo-anteprima" id="ingress-anteprima-campo" hidden>
-                  <span class="ingresso-etichetta" id="ingress-anteprima-etichetta">Etichetta</span>
-                  <button type="button" id="ingress-anteprima-apri" class="btn ingresso-btn-anteprima" aria-haspopup="dialog" aria-labelledby="ingress-anteprima-etichetta">Anteprima etichetta</button>
-                </div>
-              </div>
-              <p id="ingress-bovina-anteprima" hidden aria-hidden="true"></p>
-              <p id="ingress-1337-anteprima" hidden aria-hidden="true"></p>
             </div>
-
             <div class="ingresso-actions ingresso-azioni-articolo">
-              <p id="ingress-azioni-feedback" class="ingresso-feedback ingresso-azioni-feedback" role="status" aria-live="assertive" hidden></p>
-              <button class="btn ghost" type="button" data-step-back="1">← Indietro</button>
+              <p id="ingress-filiera-feedback" class="ingresso-feedback ingresso-azioni-feedback" role="status" aria-live="assertive" hidden></p>
+              <button class="btn ghost" type="button" data-step-back="2">← Indietro</button>
               <div class="ingresso-azioni-destra">
-                <button id="btn-ingresso-step-2" class="btn ingresso-btn-outline" type="button">Vai al riepilogo (0)</button>
-                <button id="btn-aggiungi-ingresso" class="btn primary" type="button">+ Aggiungi al riepilogo</button>
+                <button id="btn-ingresso-step-3" class="btn ingresso-btn-outline" type="button" data-vai-riepilogo>Vai al riepilogo (0)</button>
+                <button id="btn-aggiungi-filiera" class="btn primary" type="button">+ Aggiungi al riepilogo</button>
               </div>
             </div>
           </section>
 
-          <section class="ingresso-step" data-step="3" aria-labelledby="ingresso-riepilogo-title" hidden>
+          <section class="ingresso-step" data-step="4" aria-labelledby="ingresso-riepilogo-title" hidden>
             <h3 id="ingresso-riepilogo-title">Riepilogo ingresso</h3>
             <div class="summary-list ingresso-summary">
               <div><span>Data</span><strong id="summary-data">-</strong></div>
@@ -1495,6 +1511,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261217-4"></script>
+<script type="module" src="/static/js/app.js?v=20261217-6"></script>
 </body>
 </html>
