@@ -161,6 +161,8 @@ class ConsolidatedSchemaTests(unittest.TestCase):
         self.assertRegex(definition, r"`scade_il`\s+datetime NOT NULL")
         self.assertRegex(definition, r"`revocato_il`\s+datetime DEFAULT NULL")
         self.assertIn("UNIQUE KEY `uq_refresh_token_hash` (`token_hash`)", definition)
+        self.assertIn("`ambito` varchar(20)", definition)
+        self.assertIn("`dipendente_id` int", definition)
         self.assertIn(
             "FOREIGN KEY (`utente_id`) REFERENCES `utenti` (`id`)", definition
         )
@@ -176,6 +178,11 @@ class ConsolidatedSchemaTests(unittest.TestCase):
         self.assertIn("chk_audit_log_azione", definition)
         self.assertIn("'CANCELLAZIONE'", definition)
         self.assertIn("'RETTIFICA'", definition)
+
+    def test_operator_pin_is_stored_as_a_hash(self):
+        definition = self.tables["dipendenti"]
+        self.assertIn("`pin_hash` varchar(255)", definition)
+        self.assertNotIn("`pin` varchar", definition)
 
     def test_department_and_operator_relations_are_tenant_scoped(self):
         self.assertIn(

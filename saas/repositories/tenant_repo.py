@@ -210,6 +210,21 @@ def trova_utente_by_email(email):
         }
 
 
+def elenca_admin_attivi(tenant_id):
+    """Admin attivi del tenant, con l'hash della password per la disconnessione."""
+    with connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, email, password_hash FROM utenti "
+            "WHERE tenant_id = %s AND ruolo = 'admin' AND attivo = 1",
+            (tenant_id,),
+        )
+        return [
+            {"id": row[0], "email": row[1], "password_hash": row[2]}
+            for row in cursor.fetchall()
+        ]
+
+
 def crea_utente(tenant_id, email, password_hash, ruolo="operatore", attivo=True):
     """Crea un nuovo utente associato a un tenant."""
     with connection() as conn:
@@ -299,16 +314,18 @@ def consuma_token_reset(token_hash, password_hash):
             raise
 
 
-def salva_refresh_token(utente_id, token_hash, famiglia, scade_il):
+def salva_refresh_token(
+    utente_id, token_hash, famiglia, scade_il, ambito="utente", dipendente_id=None
+):
     """Registra l'hash di un refresh token. Il valore in chiaro non viene salvato."""
     with connection() as conn:
         cursor = conn.cursor()
         try:
             cursor.execute(
                 "INSERT INTO refresh_token "
-                "(utente_id, token_hash, famiglia, scade_il) "
-                "VALUES (%s, %s, %s, %s)",
-                (utente_id, token_hash, famiglia, scade_il),
+                "(utente_id, token_hash, famiglia, scade_il, ambito, dipendente_id) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (utente_id, token_hash, famiglia, scade_il, ambito, dipendente_id),
             )
             conn.commit()
             return cursor.lastrowid
@@ -329,7 +346,8 @@ def ruota_refresh_token(token_hash, nuovo_hash, scade_il):
         try:
             cursor.execute(
                 "SELECT id, utente_id, famiglia, "
-                "revocato_il IS NOT NULL, scade_il <= UTC_TIMESTAMP() "
+                "revocato_il IS NOT NULL, scade_il <= UTC_TIMESTAMP(), "
+                "ambito, dipendente_id "
                 "FROM refresh_token WHERE token_hash = %s FOR UPDATE",
                 (token_hash,),
             )
@@ -338,7 +356,9 @@ def ruota_refresh_token(token_hash, nuovo_hash, scade_il):
                 conn.rollback()
                 return {"stato": "non_valido"}
 
-            token_id, utente_id, famiglia, revocato, scaduto = row
+            token_id, utente_id, famiglia, revocato, scaduto = row[:5]
+            ambito = row[5] if len(row) > 5 and row[5] else "utente"
+            dipendente_id = row[6] if len(row) > 6 else None
             if revocato:
                 cursor.execute(
                     "UPDATE refresh_token SET revocato_il = UTC_TIMESTAMP() "
@@ -368,9 +388,9 @@ def ruota_refresh_token(token_hash, nuovo_hash, scade_il):
 
             cursor.execute(
                 "INSERT INTO refresh_token "
-                "(utente_id, token_hash, famiglia, scade_il) "
-                "VALUES (%s, %s, %s, %s)",
-                (utente_id, nuovo_hash, famiglia, scade_il),
+                "(utente_id, token_hash, famiglia, scade_il, ambito, dipendente_id) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (utente_id, nuovo_hash, famiglia, scade_il, ambito, dipendente_id),
             )
             cursor.execute(
                 "UPDATE refresh_token SET revocato_il = UTC_TIMESTAMP() "
@@ -380,6 +400,8 @@ def ruota_refresh_token(token_hash, nuovo_hash, scade_il):
             conn.commit()
             return {
                 "stato": "ruotato",
+                "ambito": ambito,
+                "dipendente_id": dipendente_id,
                 "utente": {
                     "id": utente[0],
                     "tenant_id": utente[1],

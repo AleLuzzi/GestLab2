@@ -185,6 +185,10 @@ async function editDip(id) {
     $("dip-nome").value = item.nome;
     $("dip-cognome").value = item.cognome ?? "";
     $("dip-email").value = item.email;
+    $("dip-pin").value = "";
+    $("dip-rimuovi-pin").checked = false;
+    $("dip-rimuovi-pin-label").hidden = false;
+    $("dip-pin-stato").textContent = item.ha_pin ? "PIN già impostato." : "Nessun PIN per il banco.";
     $("dip-form-title").textContent = `Modifica dipendente #${item.id}`;
     $("dip-error").textContent = "";
     await loadOptions("dip-reparto", "/api/v1/reparti", "reparto", "Seleziona reparto", "Nessun reparto disponibile", "Errore caricamento reparti", item.reparto ?? "");
@@ -197,6 +201,10 @@ function nuovaDip() {
   $("dip-nome").value = "";
   $("dip-cognome").value = "";
   $("dip-email").value = "";
+  $("dip-pin").value = "";
+  $("dip-rimuovi-pin").checked = false;
+  $("dip-rimuovi-pin-label").hidden = true;
+  $("dip-pin-stato").textContent = "";
   $("dip-form-title").textContent = "Nuovo dipendente";
   $("dip-error").textContent = "";
   loadOptions("dip-reparto", "/api/v1/reparti", "reparto", "Seleziona reparto", "Nessun reparto disponibile", "Errore caricamento reparti")
@@ -213,6 +221,8 @@ function salvaDip() {
       cognome: $("dip-cognome").value,
       email: $("dip-email").value,
       reparto: reparto === "" ? null : Number(reparto),
+      pin: $("dip-rimuovi-pin").checked ? "" : $("dip-pin").value,
+      rimuovi_pin: $("dip-rimuovi-pin").checked,
     } });
 }
 

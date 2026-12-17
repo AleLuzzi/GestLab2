@@ -22,6 +22,11 @@
         <label>Password
           <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
         </label>
+        <label class="login-ricorda">
+          <input type="checkbox" id="login-ricorda" />
+          Ricorda questa postazione
+        </label>
+        <p class="field-hint">Vale solo per l'account del terminale: il banco non chiede di nuovo email e password.</p>
         <button type="submit" class="btn primary">Accedi</button>
         <button type="button" id="btn-password-dimenticata" class="link-button">Password dimenticata</button>
         <div id="login-error" class="error"></div>
@@ -47,6 +52,48 @@
     </div>
   </div>
 
+  <div id="view-operatori" class="view postazione-schermo" style="display:none">
+    <header class="postazione-testata">
+      <h1>Chi lavora?</h1>
+      <button id="btn-disconnetti-postazione" class="link-button" type="button">Disconnetti postazione</button>
+    </header>
+    <div id="operatori-griglia" class="postazione-griglia"></div>
+    <div class="postazione-pagine">
+      <button id="btn-operatori-indietro" class="btn ghost" type="button">&lt; INDIETRO</button>
+      <button id="btn-operatori-avanti" class="btn ghost" type="button">AVANTI &gt;</button>
+    </div>
+    <p id="operatori-errore" class="error" role="alert"></p>
+    <dialog id="pin-dialog" class="postazione-dialog" aria-labelledby="pin-nome">
+      <h2 id="pin-nome"></h2>
+      <p id="pin-pallini" class="pin-pallini" aria-live="polite">○○○○</p>
+      <div id="pin-tastiera" class="pin-tastiera">
+        <button type="button" data-cifra="1">1</button>
+        <button type="button" data-cifra="2">2</button>
+        <button type="button" data-cifra="3">3</button>
+        <button type="button" data-cifra="4">4</button>
+        <button type="button" data-cifra="5">5</button>
+        <button type="button" data-cifra="6">6</button>
+        <button type="button" data-cifra="7">7</button>
+        <button type="button" data-cifra="8">8</button>
+        <button type="button" data-cifra="9">9</button>
+        <button type="button" data-azione="annulla">Annulla</button>
+        <button type="button" data-cifra="0">0</button>
+        <button type="button" data-azione="cancella" aria-label="Cancella cifra">Canc</button>
+      </div>
+      <p id="pin-errore" class="error" role="alert"></p>
+    </dialog>
+    <dialog id="disconnetti-dialog" class="postazione-dialog" aria-labelledby="disconnetti-titolo">
+      <h2 id="disconnetti-titolo">Disconnetti postazione</h2>
+      <p id="disconnetti-display" class="pin-pallini">Password amministratore</p>
+      <div id="disconnetti-tastiera"></div>
+      <div class="postazione-azioni">
+        <button id="btn-disconnetti-conferma" class="btn primary" type="button">Conferma</button>
+        <button id="btn-disconnetti-annulla" class="btn ghost" type="button">Annulla</button>
+      </div>
+      <p id="disconnetti-errore" class="error" role="alert"></p>
+    </dialog>
+  </div>
+
   <!-- Main app view -->
   <div id="view-app" class="view" style="display:none">
     <div class="app-navigation">
@@ -56,6 +103,7 @@
           <span id="user-email"></span>
           <span id="user-role" class="role-badge"></span>
           <button id="btn-tema-laboratorio" class="btn ghost" type="button" aria-pressed="false" title="Sfondo scuro per il tavolo inox">Laboratorio</button>
+          <button id="btn-cambia-operatore" class="btn ghost" type="button" hidden>Cambia operatore</button>
           <button id="btn-logout" class="btn ghost">Esci</button>
         </div>
       </header>
@@ -714,6 +762,11 @@
             <label>Nome <input type="text" id="dip-nome" required /></label>
             <label>Cognome <input type="text" id="dip-cognome" /></label>
             <label>Email <input type="email" id="dip-email" /></label>
+            <label>PIN banco (4 cifre)
+              <input type="text" id="dip-pin" inputmode="numeric" maxlength="4" autocomplete="off" />
+            </label>
+            <p id="dip-pin-stato" class="field-hint"></p>
+            <label id="dip-rimuovi-pin-label" hidden><input type="checkbox" id="dip-rimuovi-pin" /> Rimuovi PIN</label>
             <label>Reparto
               <select id="dip-reparto"></select>
             </label>
@@ -1409,7 +1462,8 @@
           </label>
           <label>Ruolo
             <select id="usr-ruolo">
-              <option value="operator" selected>operatore</option>
+              <option value="operatore" selected>operatore</option>
+              <option value="terminale">terminale</option>
               <option value="admin">admin</option>
               <option value="viewer">viewer</option>
             </select>

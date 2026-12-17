@@ -204,7 +204,10 @@ function riempiSelectDipendenti(select) {
     const nome = [dipendente.nome, dipendente.cognome].filter(Boolean).join(" ");
     select.appendChild(creaOpzione(dipendente.id, nome));
   });
-  select.value = selected;
+  const candidato = selected || document.body.dataset.dipendenteId || "";
+  select.value = [...select.options].some((opzione) => opzione.value === candidato)
+    ? candidato
+    : "";
 }
 
 function aggiornaSelettoriRighe() {
@@ -225,7 +228,7 @@ function riempiSelectRicette() {
 
 function renderRicette() {
   const tbody = $("trace-recipes-tbody");
-  const canManage = ["admin", "operatore"].includes(document.body.dataset.role);
+  const canManage = document.body.dataset.role === "admin";
   $("btn-trace-recipe-new").hidden = !canManage;
   tbody.replaceChildren();
   if (!ricette.length) {
@@ -1201,7 +1204,7 @@ function appendBloccoLavorazione(parent, lavorazione, titoloEvento) {
 }
 
 function creaFormRettifica(dettaglio) {
-  if (!["admin", "operatore"].includes(document.body.dataset.role)) return null;
+  if (document.body.dataset.role !== "admin") return null;
 
   const form = document.createElement("form");
   form.className = "form-card trace-detail-block trace-rettifica-form";

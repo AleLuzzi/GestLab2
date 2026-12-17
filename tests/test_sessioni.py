@@ -141,6 +141,63 @@ class SessionServiceTests(unittest.TestCase):
         self.assertNotEqual(auth.decode_token(refresh)["jti"], "jti-vecchio")
         self.assertEqual(auth.decode_token(refresh)["type"], "refresh")
 
+    def test_terminal_refresh_does_not_promote_the_account_to_admin(self):
+        vecchio = auth.create_token(
+            "banco@example.com", 4, "terminale", "refresh", jti="jti-banco"
+        )
+        with patch.object(
+            tenant_repo,
+            "ruota_refresh_token",
+            return_value={
+                "stato": "ruotato",
+                "ambito": "terminale",
+                "dipendente_id": None,
+                "utente": {
+                    "id": 9,
+                    "tenant_id": 4,
+                    "email": "banco@example.com",
+                    "ruolo": "admin",
+                },
+            },
+        ):
+            access, refresh = sessioni.rinnova_sessione(vecchio)
+
+        self.assertEqual(auth.decode_token(access)["ruolo"], "terminale")
+        self.assertEqual(auth.decode_token(refresh)["ruolo"], "terminale")
+        self.assertNotIn("dipendente_id", auth.decode_token(access))
+
+    def test_operator_refresh_keeps_the_pin_identity(self):
+        vecchio = auth.create_token(
+            "banco@example.com",
+            4,
+            "operatore",
+            "refresh",
+            jti="jti-operatore",
+            dipendente_id=12,
+            nome_operatore="Marco Rossi",
+        )
+        with patch.object(
+            tenant_repo,
+            "ruota_refresh_token",
+            return_value={
+                "stato": "ruotato",
+                "ambito": "operatore",
+                "dipendente_id": 12,
+                "utente": {
+                    "id": 9,
+                    "tenant_id": 4,
+                    "email": "banco@example.com",
+                    "ruolo": "terminale",
+                },
+            },
+        ):
+            access, _refresh = sessioni.rinnova_sessione(vecchio)
+
+        payload = auth.decode_token(access)
+        self.assertEqual(payload["ruolo"], "operatore")
+        self.assertEqual(payload["dipendente_id"], 12)
+        self.assertEqual(payload["nome_operatore"], "Marco Rossi")
+
     def test_reused_refresh_is_rejected(self):
         vecchio = auth.create_token(
             "admin@example.com", 4, "admin", "refresh", jti="jti-gia-usato"
@@ -196,7 +253,9 @@ class RefreshRepositoryTests(unittest.TestCase):
         self.assertEqual(connection.commits, 1)
         select, user_select, insert, update = cursor.statements
         self.assertIn("FOR UPDATE", select[0])
-        self.assertEqual(insert[1][1:], ("b" * 64, "famiglia-1", "2026-11-21"))
+        self.assertEqual(insert[1][1:4], ("b" * 64, "famiglia-1", "2026-11-21"))
+        self.assertEqual(insert[1][4], "utente")
+        self.assertIsNone(insert[1][5])
         self.assertEqual(update[1], (1,))
         self.assertIn("revocato_il", update[0])
 

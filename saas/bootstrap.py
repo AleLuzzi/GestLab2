@@ -60,6 +60,7 @@ MIGRATION_ORDER = (
     "20261206_paesi.sql",
     "20261207_sezionamento_origine.sql",
     "20261208_categorie_carcassa.sql",
+    "20261217_terminale_pin.sql",
 )
 
 
@@ -684,6 +685,14 @@ def _migrazione_gia_applicata(cursor, migrazione):
         cursor.execute("SHOW CREATE TABLE `lotti`")
         schema = cursor.fetchone()[1].upper()
         return "CHK_LOTTI_SEZIONAMENTO" in schema
+
+    if migrazione == "20261217_terminale_pin.sql":
+        return (
+            "pin_hash" in _colonne_tabella(cursor, "dipendenti")
+            and {"ambito", "dipendente_id"}.issubset(
+                _colonne_tabella(cursor, "refresh_token")
+            )
+        )
 
     if migrazione in (
         "20261129_catalogo_agnello.sql",

@@ -69,8 +69,8 @@ class PaesiApiTests(unittest.TestCase):
             inspect.signature(lista_paesi).parameters["user"].default.dependency,
             auth.get_current_user,
         )
-        self.assertEqual(_ruoli(crea_paese), ("admin", "operatore"))
-        self.assertEqual(_ruoli(aggiorna_paese), ("admin", "operatore"))
+        self.assertEqual(_ruoli(crea_paese), ("admin",))
+        self.assertEqual(_ruoli(aggiorna_paese), ("admin",))
         self.assertEqual(_ruoli(elimina_paese), ("admin",))
         with self.assertRaises(HTTPException) as rifiuto:
             inspect.signature(elimina_paese).parameters["user"].default.dependency(

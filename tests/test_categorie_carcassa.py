@@ -80,8 +80,8 @@ class CategorieCarcassaApiTests(unittest.TestCase):
             inspect.signature(lista_categorie_carcassa).parameters["user"].default.dependency,
             auth.get_current_user,
         )
-        self.assertEqual(_ruoli(crea_categoria_carcassa), ("admin", "operatore"))
-        self.assertEqual(_ruoli(aggiorna_categoria_carcassa), ("admin", "operatore"))
+        self.assertEqual(_ruoli(crea_categoria_carcassa), ("admin",))
+        self.assertEqual(_ruoli(aggiorna_categoria_carcassa), ("admin",))
         self.assertEqual(_ruoli(elimina_categoria_carcassa), ("admin",))
         with self.assertRaises(HTTPException) as rifiuto:
             inspect.signature(elimina_categoria_carcassa).parameters["user"].default.dependency(

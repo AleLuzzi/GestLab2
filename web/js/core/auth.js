@@ -1,18 +1,35 @@
-import { api, endSession, setTokens } from "../api/client.js";
+import {
+  api,
+  dimenticaTerminale,
+  endSession,
+  leggiTerminale,
+  rinnovaToken,
+  setTokens,
+} from "../api/client.js";
+import { initPostazione, mostraOperatori } from "../features/postazione.js?v=20261217-1";
 import { $ } from "./dom.js";
 
-export async function doLogin(email, password) {
+export async function doLogin(email, password, ricorda = false) {
   const data = await api("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, ricorda_postazione: Boolean(ricorda) }),
   });
   if (!data?.access_token) throw new Error("Credenziali non valide");
 
-  setTokens(data.access_token, data.refresh_token);
+  const terminale = data.ruolo === "terminale";
+  if (terminale && !ricorda) dimenticaTerminale();
+  setTokens(data.access_token, data.refresh_token, { terminale: terminale && ricorda });
+  return profilo(data);
+}
+
+function profilo(data, modalita) {
   return {
     email: data.email,
     role: data.ruolo,
     tenant_id: data.tenant_id,
+    dipendente_id: data.dipendente_id,
+    nome_operatore: data.nome_operatore,
+    modalita: modalita || (data.ruolo === "terminale" ? "terminale" : "ufficio"),
   };
 }
 
@@ -23,22 +40,57 @@ export function logout() {
 function showLogin() {
   logout();
   delete document.body.dataset.role;
+  delete document.body.dataset.modalita;
+  delete document.body.dataset.dipendenteId;
   $("view-login").style.display = "flex";
+  $("view-operatori").style.display = "none";
   $("view-app").style.display = "none";
   showAuthPanel(resetTokenFromUrl() ? "confirm" : "login");
 }
 
 function showApp(user, showLanding) {
   $("view-login").style.display = "none";
+  $("view-operatori").style.display = "none";
   $("view-app").style.display = "flex";
+  const banco = user.modalita === "banco";
   document.body.dataset.role = user.role || "";
-  $("user-email").textContent = user.email || "";
+  document.body.dataset.modalita = banco ? "banco" : "ufficio";
+  if (user.dipendente_id) document.body.dataset.dipendenteId = String(user.dipendente_id);
+  else delete document.body.dataset.dipendenteId;
+  $("user-email").textContent = banco ? (user.nome_operatore || "") : (user.email || "");
   $("user-role").textContent = user.role || "";
+  $("btn-logout").hidden = banco;
+  $("btn-cambia-operatore").hidden = !banco;
+  $("btn-configurazioni").hidden = user.role !== "admin";
   const isAdmin = user.role === "admin";
   document.querySelectorAll(".admin-only").forEach((element) => {
     element.style.display = isAdmin ? "block" : "none";
   });
   showLanding();
+}
+
+async function entraComeOperatore(data, showLanding) {
+  setTokens(data.access_token, data.refresh_token);
+  showApp(profilo(data, "banco"), showLanding);
+}
+
+async function cambiaOperatore() {
+  await endSession();
+  const salvato = leggiTerminale();
+  if (!salvato) {
+    showLogin();
+    return;
+  }
+  const data = await rinnovaToken(salvato);
+  if (!data || data.ruolo !== "terminale") {
+    dimenticaTerminale();
+    showLogin();
+    return;
+  }
+  setTokens(data.access_token, data.refresh_token, { terminale: true });
+  delete document.body.dataset.role;
+  delete document.body.dataset.dipendenteId;
+  await mostraOperatori();
 }
 
 function showAuthPanel(panel) {
@@ -62,8 +114,13 @@ export function initAuth(showLanding) {
     event.preventDefault();
     $("login-error").textContent = "";
     try {
-      const user = await doLogin($("login-email").value, $("login-password").value);
-      showApp(user, showLanding);
+      const user = await doLogin(
+        $("login-email").value,
+        $("login-password").value,
+        $("login-ricorda").checked,
+      );
+      if (user.role === "terminale") await mostraOperatori();
+      else showApp(user, showLanding);
     } catch (error) {
       $("login-error").textContent = error.message;
     }
@@ -126,5 +183,32 @@ export function initAuth(showLanding) {
   });
 
   $("btn-logout").addEventListener("click", showLogin);
-  showLogin();
+  $("btn-cambia-operatore").addEventListener("click", cambiaOperatore);
+  initPostazione({
+    onOperatore: (data) => entraComeOperatore(data, showLanding),
+    onChiusa: showLogin,
+  });
+  ripristinaPostazione();
+}
+
+async function ripristinaPostazione() {
+  const salvato = leggiTerminale();
+  if (!salvato) {
+    showLogin();
+    return;
+  }
+  $("view-login").style.display = "none";
+  try {
+    const data = await rinnovaToken(salvato);
+    if (!data || data.ruolo !== "terminale") {
+      dimenticaTerminale();
+      showLogin();
+      return;
+    }
+    setTokens(data.access_token, data.refresh_token, { terminale: true });
+    await mostraOperatori();
+  } catch {
+    dimenticaTerminale();
+    showLogin();
+  }
 }

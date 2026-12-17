@@ -70,3 +70,5 @@ MAX_FALLIMENTI_IP = _intero_env("GESTLAB_LOGIN_MAX_FALLIMENTI_IP", "50")
 FINESTRA_SECONDI = _intero_env("GESTLAB_LOGIN_FINESTRA_SECONDI", "900")
 
 guard = LoginGuard(finestra_secondi=FINESTRA_SECONDI)
+pin_guard = LoginGuard(finestra_secondi=FINESTRA_SECONDI)
+MAX_FALLIMENTI_PIN = _intero_env("GESTLAB_PIN_MAX_FALLIMENTI", "5")

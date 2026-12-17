@@ -9,6 +9,14 @@ from ..db import connection
 from ..core_models import Dipendente
 
 
+def _da_riga(row):
+    """Costruisce il dipendente e segna se il PIN è impostato, senza esporre l'hash."""
+    dipendente = Dipendente.from_row(row)
+    if len(row) > 6:
+        dipendente.ha_pin = bool(row[6])
+    return dipendente
+
+
 def fetch_all(tenant_id=None):
     """Recupera tutti i dipendenti come oggetti ``Dipendente``.
 
@@ -20,13 +28,14 @@ def fetch_all(tenant_id=None):
         c = conn.cursor()
         if tenant_id is not None:
             c.execute(
-                "SELECT d.id, d.nome, d.email, d.reparto, r.reparto, d.cognome "
+                "SELECT d.id, d.nome, d.email, d.reparto, r.reparto, d.cognome, "
+                "(d.pin_hash IS NOT NULL) "
                 "FROM dipendenti d "
                 "LEFT JOIN reparti r ON d.reparto = r.ID "
                 "WHERE d.tenant_id = %s",
                 (tenant_id,),
             )
-            return [Dipendente.from_row(row) for row in c.fetchall()]
+            return [_da_riga(row) for row in c.fetchall()]
         return Dipendente.fetch_all(c)
 
 
@@ -36,14 +45,15 @@ def find_by_id(dipendente_id, tenant_id=None):
         c = conn.cursor()
         if tenant_id is not None:
             c.execute(
-                "SELECT d.id, d.nome, d.email, d.reparto, r.reparto, d.cognome "
+                "SELECT d.id, d.nome, d.email, d.reparto, r.reparto, d.cognome, "
+                "(d.pin_hash IS NOT NULL) "
                 "FROM dipendenti d "
                 "LEFT JOIN reparti r ON d.reparto = r.ID "
                 "WHERE d.id = %s AND d.tenant_id = %s",
                 (dipendente_id, tenant_id),
             )
             row = c.fetchone()
-            return Dipendente.from_row(row) if row else None
+            return _da_riga(row) if row else None
         return Dipendente.find_by_id(c, dipendente_id)
 
 
@@ -81,6 +91,55 @@ def save(value, tenant_id=None):
             return value
         value.save(c, conn)
         return value
+
+
+def imposta_pin(dipendente_id, tenant_id, pin_hash):
+    """Salva o cancella l'hash del PIN. Il PIN in chiaro non viene memorizzato."""
+    with connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE dipendenti SET pin_hash = %s WHERE id = %s AND tenant_id = %s",
+            (pin_hash, dipendente_id, tenant_id),
+        )
+        aggiornato = cursor.rowcount > 0
+        conn.commit()
+        return aggiornato
+
+
+def elenca_con_pin(tenant_id):
+    """Operatori del banco: solo chi ha un PIN, senza hash né email."""
+    with connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, nome, cognome FROM dipendenti "
+            "WHERE tenant_id = %s AND pin_hash IS NOT NULL "
+            "ORDER BY cognome, nome, id",
+            (tenant_id,),
+        )
+        return [
+            {"id": row[0], "nome": row[1] or "", "cognome": row[2] or ""}
+            for row in cursor.fetchall()
+        ]
+
+
+def trova_pin(dipendente_id, tenant_id):
+    """Dati necessari a verificare il PIN di un dipendente del tenant."""
+    with connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, nome, cognome, pin_hash FROM dipendenti "
+            "WHERE id = %s AND tenant_id = %s",
+            (dipendente_id, tenant_id),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return None
+        return {
+            "id": row[0],
+            "nome": row[1] or "",
+            "cognome": row[2] or "",
+            "pin_hash": row[3],
+        }
 
 
 def delete(value, tenant_id=None, utente_email=None):

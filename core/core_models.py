@@ -14,15 +14,19 @@ class Dipendente:
     (non persistito su `dipendenti`, solo per la visualizzazione).
     """
 
-    __slots__ = ("id", "nome", "email", "reparto", "reparto_nome", "cognome")
+    __slots__ = ("id", "nome", "email", "reparto", "reparto_nome", "cognome", "ha_pin")
 
-    def __init__(self, id=None, nome="", email="", reparto=None, reparto_nome=None, cognome=""):
+    def __init__(
+        self, id=None, nome="", email="", reparto=None, reparto_nome=None,
+        cognome="", ha_pin=False,
+    ):
         self.id = id
         self.nome = nome
         self.email = email
         self.reparto = reparto
         self.reparto_nome = reparto_nome
         self.cognome = cognome
+        self.ha_pin = bool(ha_pin)
 
     @classmethod
     def from_row(cls, row):

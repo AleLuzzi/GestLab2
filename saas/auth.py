@@ -50,6 +50,7 @@ SECRET_KEY = resolve_jwt_secret()
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("GESTLAB_ACCESS_MIN", get_secret("JWT_ACCESS_MIN", "60")))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.environ.get("GESTLAB_REFRESH_DAYS", get_secret("JWT_REFRESH_DAYS", "7")))
+TERMINALE_REFRESH_DAYS = int(os.environ.get("GESTLAB_TERMINALE_DAYS", get_secret("JWT_TERMINALE_DAYS", "30")))
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -102,11 +103,15 @@ def hash_reset_token(token: str) -> str:
 def create_token(subject: str, tenant_id: int, ruolo: str,
                  token_type: str = "access",
                  expires_delta: timedelta | None = None,
-                 jti: str | None = None) -> str:
+                 jti: str | None = None,
+                 dipendente_id: int | None = None,
+                 nome_operatore: str | None = None) -> str:
     """Crea un JWT (access o refresh).
 
     ``jti`` identifica il refresh token persistito. L'access token resta
-    stateless e non lo include.
+    stateless e non lo include. ``dipendente_id`` e ``nome_operatore``
+    identificano la sessione aperta dal PIN, senza promuovere il ruolo
+    dell'account terminale.
     """
     if expires_delta is None:
         expires_delta = (
@@ -126,6 +131,10 @@ def create_token(subject: str, tenant_id: int, ruolo: str,
     }
     if jti:
         payload["jti"] = jti
+    if dipendente_id is not None:
+        payload["dipendente_id"] = int(dipendente_id)
+    if nome_operatore:
+        payload["nome_operatore"] = nome_operatore
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -153,7 +162,30 @@ def get_current_user(
     payload = decode_token(credentials.credentials)
     if payload.get("type") != "access":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token non di accesso")
+    if payload.get("ruolo") == "terminale":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Questa utenza sblocca solo gli operatori del banco.",
+        )
 
+    return payload
+
+
+def get_terminale(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+) -> dict:
+    """Accesso limitato all'account terminale: elenco, PIN e disconnessione."""
+    if credentials is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Credenziali mancanti")
+
+    payload = decode_token(credentials.credentials)
+    if payload.get("type") != "access":
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token non di accesso")
+    if payload.get("ruolo") != "terminale":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Operazione riservata all'account del terminale.",
+        )
     return payload
 
 

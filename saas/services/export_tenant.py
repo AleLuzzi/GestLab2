@@ -14,6 +14,7 @@ _IDENTIFICATORE = re.compile(r"^[A-Za-z0-9_]+$")
 TABELLE_ESCLUSE = frozenset({"password_reset", "refresh_token"})
 COLONNE_ESCLUSE = {
     "utenti": frozenset({"password_hash"}),
+    "dipendenti": frozenset({"pin_hash"}),
     "dispositivi_stampa": frozenset({"token"}),
 }
 NOTA_ESCLUSIONI = (

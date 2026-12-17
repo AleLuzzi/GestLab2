@@ -2155,3 +2155,93 @@ dialog.paesi-dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
 }
 .paesi-dialog-azioni { display: grid; grid-template-columns: 1fr; }
 .paesi-dialog-azioni .btn { width: 100%; min-height: 70px; font-size: 24px; }
+
+.login-ricorda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 8px 0;
+  font-size: 16px;
+}
+.login-ricorda input { width: 28px; height: 28px; }
+
+.postazione-schermo {
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--bg);
+}
+.postazione-testata {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.postazione-testata h1 { margin: 0; font-size: 36px; }
+#btn-disconnetti-postazione { font-size: 16px; }
+.postazione-griglia {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.postazione-operatore {
+  min-height: 80px;
+  padding: 12px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.postazione-vuoto { grid-column: 1 / -1; font-size: 22px; }
+.postazione-pagine {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.postazione-pagine .btn { min-height: 70px; font-size: 22px; }
+.postazione-dialog {
+  width: min(960px, calc(100% - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--bg-2);
+  color: var(--text);
+}
+.postazione-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.pin-pallini {
+  margin: 8px 0 16px;
+  font-size: 40px;
+  letter-spacing: 8px;
+  text-align: center;
+  min-height: 56px;
+}
+.pin-tastiera {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pin-tastiera button,
+.postazione-tasto {
+  min-height: 70px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.postazione-azioni {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.postazione-azioni .btn { flex: 1; min-height: 70px; font-size: 22px; }

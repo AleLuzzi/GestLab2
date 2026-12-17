@@ -37,7 +37,7 @@ from saas.repositories import (
     tenant_repo,
     tracciabilita_repo,
 )
-from saas.services import export_tenant, login_guard, password_reset, sessioni
+from saas.services import export_tenant, login_guard, password_reset, postazione, sessioni
 from saas.services import vendite as vendite_service
 from saas.services.denominazione_bovina import DenominazioneBovinaNonCoerente
 from saas.schemas import (
@@ -83,7 +83,10 @@ from saas.schemas import (
     ListinoArticoloOut,
     IngressoTracciatoCreate,
     LavorazioneCreate,
+    DisconnettiPostazioneRequest,
+    OperatorePostazioneOut,
     RefreshRequest,
+    SbloccaPostazioneRequest,
     ScontrinoCreate,
     SoggettoCreate,
     SoggettoOut,
@@ -98,6 +101,7 @@ from saas.schemas import (
 )
 
 from core.repositories.soggetti import FornitoreConStoricoError, FornitoreNonValido
+from core.repositories import dipendenti as dipendenti_repo
 from core.services import dipendenti as dipendenti_service
 from core.services import reparti as reparti_service
 from core.services import fornitori as fornitori_service
@@ -238,7 +242,15 @@ def login(payload: LoginRequest, request: Request):
 
     login_guard.guard.azzera(f"email:{email}")
     try:
-        access, refresh = sessioni.apri_sessione(utente)
+        ambito = "terminale" if utente["ruolo"] == "terminale" else "utente"
+        giorni = (
+            auth.TERMINALE_REFRESH_DAYS
+            if ambito == "terminale" and payload.ricorda_postazione
+            else None
+        )
+        access, refresh = sessioni.apri_sessione(
+            utente, ambito=ambito, giorni_refresh=giorni
+        )
     except mysql.connector.Error:
         logger.exception("Sessione di accesso non registrata")
         raise HTTPException(
@@ -249,7 +261,7 @@ def login(payload: LoginRequest, request: Request):
         access_token=access,
         refresh_token=refresh,
         email=utente["email"],
-        ruolo=utente["ruolo"],
+        ruolo="terminale" if ambito == "terminale" else utente["ruolo"],
         tenant_id=utente["tenant_id"],
     )
 
@@ -265,6 +277,11 @@ def refresh_token(payload: RefreshRequest):
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             "Impossibile rinnovare la sessione.",
         )
+    return _risposta_token(access, refresh)
+
+
+def _risposta_token(access: str, refresh: str) -> TokenResponse:
+    """Il ruolo restituito è quello del token, non un ruolo riletto a parte."""
     info = auth.decode_token(access)
     return TokenResponse(
         access_token=access,
@@ -272,6 +289,8 @@ def refresh_token(payload: RefreshRequest):
         email=info["sub"],
         ruolo=info["ruolo"],
         tenant_id=info["tenant_id"],
+        dipendente_id=info.get("dipendente_id"),
+        nome_operatore=info.get("nome_operatore"),
     )
 
 
@@ -304,6 +323,60 @@ def logout(payload: LogoutRequest):
             "Impossibile chiudere la sessione.",
         )
     return MessaggioResponse(messaggio="Sessione chiusa.")
+
+
+@app.get("/api/v1/postazione/operatori", response_model=list[OperatorePostazioneOut])
+def elenco_operatori_postazione(user: dict = Depends(auth.get_terminale)):
+    """Nomi degli operatori con PIN. Il token del terminale non vede altro."""
+    return postazione.elenco_operatori(user["tenant_id"])
+
+
+@app.post("/api/v1/postazione/sblocca", response_model=TokenResponse)
+def sblocca_postazione(
+    payload: SbloccaPostazioneRequest,
+    request: Request,
+    user: dict = Depends(auth.get_terminale),
+):
+    """Scambia il PIN con una sessione operatore, senza aprire le anagrafiche."""
+    utente = tenant_repo.trova_utente_by_email(user.get("sub") or "")
+    if (
+        not utente
+        or not utente["attivo"]
+        or utente["ruolo"] != "terminale"
+        or utente["tenant_id"] != user["tenant_id"]
+    ):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Terminale non più valido")
+    ip = request.client.host if request.client else "sconosciuto"
+    try:
+        access, refresh, _nome = postazione.sblocca(
+            utente, payload.dipendente_id, payload.pin, ip
+        )
+    except mysql.connector.Error:
+        logger.exception("Sblocco operatore non completato")
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "Impossibile sbloccare l'operatore.",
+        )
+    return _risposta_token(access, refresh)
+
+
+@app.post("/api/v1/postazione/disconnetti", response_model=MessaggioResponse)
+def disconnetti_postazione(
+    payload: DisconnettiPostazioneRequest,
+    request: Request,
+    user: dict = Depends(auth.get_terminale),
+):
+    """Chiude la postazione con la password di un admin dello stesso laboratorio."""
+    ip = request.client.host if request.client else "sconosciuto"
+    try:
+        postazione.disconnetti(user["tenant_id"], payload.password, payload.refresh_token, ip)
+    except mysql.connector.Error:
+        logger.exception("Disconnessione della postazione non completata")
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "Impossibile disconnettere la postazione.",
+        )
+    return MessaggioResponse(messaggio="Postazione disconnessa.")
 
 
 @app.post("/auth/password-dimenticata", response_model=MessaggioResponse)
@@ -434,21 +507,42 @@ def crea_utente(
 #  Dipendenti
 # ------------------------------------------------------------------------- #
 
+def _dipendente_out(dipendente, ha_pin=None) -> DipendenteOut:
+    if ha_pin is None:
+        ha_pin = bool(getattr(dipendente, "ha_pin", False))
+    return DipendenteOut(
+        id=dipendente.id,
+        nome=dipendente.nome,
+        cognome=dipendente.cognome,
+        email=dipendente.email,
+        reparto=dipendente.reparto,
+        reparto_nome=getattr(dipendente, "reparto_nome", None),
+        ha_pin=ha_pin,
+    )
+
+
+def _applica_pin(dipendente_id, tenant_id, pin, rimuovi=False):
+    """Restituisce il nuovo stato del PIN, oppure None se non va toccato."""
+    if rimuovi:
+        dipendenti_repo.imposta_pin(dipendente_id, tenant_id, None)
+        return False
+    if pin:
+        dipendenti_repo.imposta_pin(dipendente_id, tenant_id, auth.hash_password(pin))
+        return True
+    return None
+
+
 @app.get("/api/v1/dipendenti", response_model=list[DipendenteOut])
 def lista_dipendenti(user: dict = Depends(auth.get_current_user)):
     """Elenco dipendenti del tenant corrente."""
     dipendenti = dipendenti_service.lista_dipendenti(user["tenant_id"])
-    return [
-        DipendenteOut(id=d.id, nome=d.nome, cognome=d.cognome, email=d.email, reparto=d.reparto,
-                      reparto_nome=d.reparto_nome)
-        for d in dipendenti
-    ]
+    return [_dipendente_out(d) for d in dipendenti]
 
 
 @app.post("/api/v1/dipendenti", response_model=DipendenteOut, status_code=status.HTTP_201_CREATED)
 def crea_dipendente(
     payload: DipendenteCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea un nuovo dipendente nel tenant corrente."""
     nuovo = dipendenti_service.crea_dipendente(
@@ -458,20 +552,15 @@ def crea_dipendente(
         tenant_id=user["tenant_id"],
         cognome=payload.cognome,
     )
-    return DipendenteOut(
-        id=nuovo.id,
-        nome=nuovo.nome,
-        cognome=nuovo.cognome,
-        email=nuovo.email,
-        reparto=nuovo.reparto,
-    )
+    ha_pin = _applica_pin(nuovo.id, user["tenant_id"], payload.pin) or False
+    return _dipendente_out(nuovo, ha_pin)
 
 
 @app.put("/api/v1/dipendenti/{dipendente_id}", response_model=DipendenteOut)
 def aggiorna_dipendente(
     dipendente_id: int,
     payload: DipendenteUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna un dipendente esistente del tenant corrente."""
     dipendente = dipendenti_service.trova_dipendente(dipendente_id, user["tenant_id"])
@@ -486,9 +575,10 @@ def aggiorna_dipendente(
         reparto=payload.reparto,
         tenant_id=user["tenant_id"],
     )
-    return DipendenteOut(id=dipendente.id, nome=dipendente.nome,
-                         cognome=dipendente.cognome,
-                         email=dipendente.email, reparto=dipendente.reparto)
+    ha_pin = _applica_pin(
+        dipendente.id, user["tenant_id"], payload.pin, payload.rimuovi_pin
+    )
+    return _dipendente_out(dipendente, ha_pin)
 
 
 @app.delete("/api/v1/dipendenti/{dipendente_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -525,7 +615,7 @@ def lista_categorie(user: dict = Depends(auth.get_current_user)):
 @app.post("/api/v1/categorie", response_model=CategoriaOut, status_code=status.HTTP_201_CREATED)
 def crea_categoria(
     payload: CategoriaCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea una categoria nel tenant corrente."""
     try:
@@ -539,7 +629,7 @@ def crea_categoria(
 def aggiorna_categoria(
     categoria_id: int,
     payload: CategoriaUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Rinomina una categoria del tenant corrente."""
     try:
@@ -587,7 +677,7 @@ def lista_paesi(user: dict = Depends(auth.get_current_user)):
 @app.post("/api/v1/paesi", response_model=PaeseOut, status_code=status.HTTP_201_CREATED)
 def crea_paese(
     payload: PaeseCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea un paese nel tenant corrente."""
     try:
@@ -601,7 +691,7 @@ def crea_paese(
 def aggiorna_paese(
     paese_id: int,
     payload: PaeseUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna nome o codice di un paese del tenant corrente."""
     try:
@@ -662,7 +752,7 @@ def lista_categorie_carcassa(user: dict = Depends(auth.get_current_user)):
 )
 def crea_categoria_carcassa(
     payload: CategoriaCarcassaCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Ricrea una lettera ufficiale mancante nel tenant corrente."""
     try:
@@ -683,7 +773,7 @@ def crea_categoria_carcassa(
 def aggiorna_categoria_carcassa(
     categoria_id: int,
     payload: CategoriaCarcassaUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna etichetta o flag di una categoria di carcassa del tenant."""
     categoria = categorie_carcassa_repo.aggiorna_categoria_carcassa(
@@ -727,7 +817,7 @@ def lista_articoli(user: dict = Depends(auth.get_current_user)):
 )
 def crea_articolo(
     payload: ArticoloCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea un articolo nel tenant corrente."""
     try:
@@ -749,7 +839,7 @@ def crea_articolo(
 def aggiorna_articolo(
     articolo_id: int,
     payload: ArticoloUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna un articolo del tenant corrente."""
     try:
@@ -803,7 +893,7 @@ def lista_ricette(user: dict = Depends(auth.get_current_user)):
 )
 def crea_ricetta(
     payload: RicettaCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea una ricetta associata a un articolo attivo del tenant corrente."""
     ricetta = tracciabilita_repo.crea_ricetta(
@@ -830,7 +920,7 @@ def crea_ricetta(
 def aggiorna_ricetta(
     ricetta_id: int,
     payload: RicettaUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna una ricetta del tenant corrente."""
     ricetta = tracciabilita_repo.aggiorna_ricetta(
@@ -884,7 +974,7 @@ def lista_reparti(user: dict = Depends(auth.get_current_user)):
 @app.post("/api/v1/reparti", response_model=RepartoOut, status_code=status.HTTP_201_CREATED)
 def crea_reparto(
     payload: RepartoCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea un nuovo reparto nel tenant corrente."""
     nuovo = reparti_service.crea_reparto(
@@ -900,7 +990,7 @@ def crea_reparto(
 def aggiorna_reparto(
     reparto_id: int,
     payload: RepartoUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna un reparto esistente del tenant corrente."""
     reparto = reparti_service.trova_reparto(reparto_id, user["tenant_id"])
@@ -960,7 +1050,7 @@ def dettaglio_soggetto(
 )
 def crea_soggetto(
     payload: SoggettoCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea un'anagrafica con uno o entrambi i ruoli."""
     try:
@@ -973,7 +1063,7 @@ def crea_soggetto(
 def aggiorna_soggetto(
     soggetto_id: int,
     payload: SoggettoUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna i dati anagrafici e i ruoli di un soggetto."""
     esistente = soggetti_service.trova_soggetto(user["tenant_id"], soggetto_id)
@@ -1054,7 +1144,7 @@ def lista_fornitori(user: dict = Depends(auth.get_current_user)):
 @app.post("/api/v1/fornitori", response_model=FornitoreOut, status_code=status.HTTP_201_CREATED)
 def crea_fornitore(
     payload: FornitoreCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Crea un nuovo fornitore nel tenant corrente."""
     nuovo = fornitori_service.crea_fornitore(
@@ -1076,7 +1166,7 @@ def crea_fornitore(
 def aggiorna_fornitore(
     fornitore_id: int,
     payload: FornitoreUpdate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna un fornitore esistente del tenant corrente."""
     fornitore = fornitori_service.trova_fornitore(fornitore_id, user["tenant_id"])
@@ -1144,7 +1234,7 @@ def lista_progressivi(user: dict = Depends(auth.get_current_user)):
 )
 def crea_progressivi(
     payload: ProgressiviWrite,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Inizializza i contatori del tenant corrente."""
     if _progressivi_tenant(user["tenant_id"]):
@@ -1161,7 +1251,7 @@ def crea_progressivi(
 @app.put("/api/v1/progressivi", response_model=ProgressiviOut)
 def aggiorna_progressivi(
     payload: ProgressiviWrite,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Aggiorna i contatori del tenant corrente."""
     records = _progressivi_tenant(user["tenant_id"])
@@ -1317,7 +1407,7 @@ def dettaglio_lotto_tracciato(
 def rettifica_lotto_tracciato(
     lotto_id: int,
     payload: RettificaLottoCreate,
-    user: dict = Depends(auth.require_roles("admin", "operatore")),
+    user: dict = Depends(auth.require_roles("admin")),
 ):
     """Rettifica la giacenza di un lotto con un movimento tenant-scoped."""
     try:

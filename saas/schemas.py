@@ -56,6 +56,7 @@ class ModelloAPI(BaseModel):
 class LoginRequest(ModelloAPI):
     email: EmailStr
     password: str
+    ricorda_postazione: bool = False
 
 
 class AuditLogOut(ModelloAPI):
@@ -77,6 +78,8 @@ class TokenResponse(ModelloAPI):
     email: str
     ruolo: str
     tenant_id: int
+    dipendente_id: int | None = None
+    nome_operatore: str | None = None
 
 
 class RefreshRequest(ModelloAPI):
@@ -85,6 +88,29 @@ class RefreshRequest(ModelloAPI):
 
 class LogoutRequest(ModelloAPI):
     refresh_token: str
+
+
+class SbloccaPostazioneRequest(ModelloAPI):
+    dipendente_id: int
+    pin: str = Field(..., min_length=4, max_length=4)
+
+    @field_validator("pin")
+    @classmethod
+    def pin_numerico(cls, value):
+        if not value.isdigit():
+            raise ValueError("Il PIN deve essere di 4 cifre.")
+        return value
+
+
+class DisconnettiPostazioneRequest(ModelloAPI):
+    password: str = Field(..., min_length=1, max_length=200)
+    refresh_token: str = Field(..., min_length=20)
+
+
+class OperatorePostazioneOut(ModelloAPI):
+    id: int
+    nome: str
+    cognome: str = ""
 
 
 # ------------------------------------------------------------------------- #
@@ -137,7 +163,9 @@ class TenantOsaUpdate(ModelloAPI):
 class UtenteCreate(ModelloAPI):
     email: EmailStr
     password: str
-    ruolo: str = Field(default="operatore", pattern="^(admin|operatore|viewer)$")
+    ruolo: str = Field(
+        default="operatore", pattern="^(admin|operatore|viewer|terminale)$"
+    )
 
 
 class PasswordDimenticataRequest(ModelloAPI):
@@ -157,11 +185,25 @@ class MessaggioResponse(ModelloAPI):
 #  Dipendenti
 # ------------------------------------------------------------------------- #
 
+def _pin_quattro_cifre(value: str | None) -> str | None:
+    if value is None or value == "":
+        return None
+    if not value.isdigit() or len(value) != 4:
+        raise ValueError("Il PIN deve essere di 4 cifre.")
+    return value
+
+
 class DipendenteCreate(ModelloAPI):
     nome: str = Field(..., min_length=1)
     cognome: str = ""
     email: str = ""
     reparto: int | None = None
+    pin: str | None = None
+
+    @field_validator("pin")
+    @classmethod
+    def normalizza_pin(cls, value):
+        return _pin_quattro_cifre(value)
 
 
 class DipendenteUpdate(ModelloAPI):
@@ -169,6 +211,19 @@ class DipendenteUpdate(ModelloAPI):
     cognome: str | None = None
     email: str | None = None
     reparto: int | None = None
+    pin: str | None = None
+    rimuovi_pin: bool = False
+
+    @field_validator("pin")
+    @classmethod
+    def normalizza_pin(cls, value):
+        return _pin_quattro_cifre(value)
+
+    @model_validator(mode="after")
+    def pin_non_insieme_alla_rimozione(self):
+        if self.pin and self.rimuovi_pin:
+            raise ValueError("Per sostituire il PIN non chiedere anche la rimozione.")
+        return self
 
 
 class DipendenteOut(ModelloAPI):
@@ -178,6 +233,7 @@ class DipendenteOut(ModelloAPI):
     email: str
     reparto: int | None = None
     reparto_nome: str | None = None
+    ha_pin: bool = False
 
 
 # ------------------------------------------------------------------------- #

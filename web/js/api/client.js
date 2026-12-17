@@ -43,17 +43,45 @@ export function messaggioOperatore(detail, status) {
   return MESSAGGI_STATO[status] || "Operazione non riuscita.";
 }
 
+const CHIAVE_TERMINALE = "gestlab-terminale";
+
 let accessToken = null;
 let refreshToken = null;
 
-export function setTokens(access, refresh) {
+export function setTokens(access, refresh, opzioni = {}) {
   accessToken = access;
   refreshToken = refresh;
+  if (opzioni.terminale) ricordaTerminale(refresh);
 }
 
 export function clearTokens() {
   accessToken = null;
   refreshToken = null;
+}
+
+export function leggiTerminale() {
+  try {
+    return localStorage.getItem(CHIAVE_TERMINALE) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function ricordaTerminale(refresh) {
+  try {
+    if (refresh) localStorage.setItem(CHIAVE_TERMINALE, refresh);
+    else localStorage.removeItem(CHIAVE_TERMINALE);
+  } catch {
+    /* il terminale dovrà rifare il login */
+  }
+}
+
+export function dimenticaTerminale() {
+  ricordaTerminale("");
+}
+
+export function refreshCorrente() {
+  return refreshToken;
 }
 
 export async function endSession() {
@@ -69,22 +97,28 @@ export async function endSession() {
   } catch (_) {}
 }
 
+export async function rinnovaToken(refresh) {
+  const response = await fetch(API + "/auth/refresh", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refresh }),
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data?.access_token ? data : null;
+}
+
 async function tryRefresh() {
   if (!refreshToken) return false;
+  const precedente = refreshToken;
 
   try {
-    const response = await fetch(API + "/auth/refresh", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-    if (!response.ok) return false;
-
-    const data = await response.json();
-    if (!data.access_token) return false;
+    const data = await rinnovaToken(precedente);
+    if (!data) return false;
 
     accessToken = data.access_token;
     refreshToken = data.refresh_token || refreshToken;
+    if (precedente && precedente === leggiTerminale()) ricordaTerminale(refreshToken);
     return true;
   } catch (_) {
     return false;

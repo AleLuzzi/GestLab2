@@ -21,13 +21,29 @@ function showLanding() {
     button.classList.toggle("active", button.dataset.view === "home"));
 }
 
+const VISTE_AMMINISTRAZIONE = new Set([
+  "configurazioni",
+  "dipendenti",
+  "reparti",
+  "categorie",
+  "categorie-carcassa",
+  "paesi",
+  "articoli",
+  "fornitori",
+  "admin",
+  "opzioni-gestlab",
+  "progressivi",
+]);
+
 function openConfigurazioni() {
+  if (document.body.dataset.role !== "admin") return;
   document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
   $("view-configurazioni").classList.add("active");
   document.querySelectorAll(".nav-item").forEach((button) => button.classList.remove("active"));
 }
 
 function switchView(view) {
+  if (VISTE_AMMINISTRAZIONE.has(view) && document.body.dataset.role !== "admin") return;
   if (view === "home") {
     showLanding();
     return;

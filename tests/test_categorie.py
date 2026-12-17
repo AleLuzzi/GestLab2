@@ -68,8 +68,8 @@ class CategorieApiTests(unittest.TestCase):
             inspect.signature(lista_categorie).parameters["user"].default.dependency,
             auth.get_current_user,
         )
-        self.assertEqual(_ruoli(crea_categoria), ("admin", "operatore"))
-        self.assertEqual(_ruoli(aggiorna_categoria), ("admin", "operatore"))
+        self.assertEqual(_ruoli(crea_categoria), ("admin",))
+        self.assertEqual(_ruoli(aggiorna_categoria), ("admin",))
         self.assertEqual(_ruoli(elimina_categoria), ("admin",))
         with self.assertRaises(HTTPException) as rifiuto:
             inspect.signature(elimina_categoria).parameters["user"].default.dependency(
