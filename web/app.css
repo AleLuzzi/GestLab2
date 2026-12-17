@@ -2024,30 +2024,6 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
     min-width: 140px;
   }
 }
-#view-paesi .btn, #view-categorie-carcassa .btn { min-height: 65px; font-size: 18px; }
-.carcassa-azioni {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.paesi-voce.carcassa-voce {
-  min-height: 90px;
-  font-size: 20px;
-}
-.paesi-voce.carcassa-voce.spenta { opacity: 0.55; }
-.carcassa-stato {
-  display: block;
-  margin-top: 4px;
-  font-size: 18px;
-  font-weight: 700;
-}
-.paesi-griglia {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 16px 0;
-}
-.paesi-voce,
 .paesi-scorciatoia,
 .paesi-tasto,
 .paesi-display,
@@ -2055,28 +2031,6 @@ dialog.scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   touch-action: manipulation;
   cursor: pointer;
   font-family: inherit;
-}
-.paesi-voce {
-  min-height: 70px;
-  padding: 12px 16px;
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-3);
-  color: var(--text);
-  font-size: 22px;
-  font-weight: 700;
-  text-align: left;
-}
-.paesi-voce[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--bg-3));
-}
-.paesi-vuoto { margin: 0; color: var(--text-dim); font-size: 20px; }
-.paesi-pagine {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 16px;
 }
 dialog.paesi-dialog[open] {
   position: fixed;
@@ -2120,11 +2074,6 @@ dialog.paesi-dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
   font-weight: 700;
 }
 .paesi-dialog-testo { margin: 0; font-size: 22px; }
-#paesi-campi {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 10px;
-}
 .paesi-display {
   min-height: 70px;
   padding: 12px 16px;

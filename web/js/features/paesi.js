@@ -1,192 +1,90 @@
-/** Anagrafica paesi: griglia touch e tastiera virtuale per nome e codice. */
+/** Anagrafica paesi: tabella da ufficio, come i dipendenti. */
 
 import { api } from "../api/client.js";
-import { $ } from "../core/dom.js";
-import { alCambioTastiera, montaTastieraQwerty } from "../core/qwerty.js?v=20261207-2";
-
-const PER_PAGINA = 12;
-const SEMI = [
-  { nome: "Italia", codice: "IT" },
-  { nome: "Germania", codice: "DE" },
-  { nome: "Francia", codice: "FR" },
-];
+import { $, esc } from "../core/dom.js";
 
 let elenco = [];
-let pagina = 0;
-let selezionatoId = null;
-let modificaId = null;
-let eliminazione = false;
-let campo = "nome";
-let nome = "";
-let codice = "";
 
-function paeseSelezionato() {
-  return elenco.find((paese) => paese.id === selezionatoId) || null;
+function paesePerId(id) {
+  return elenco.find((paese) => Number(paese.id) === Number(id)) || null;
 }
 
 function disegnaElenco() {
-  const griglia = $("paesi-griglia");
-  griglia.replaceChildren();
-  const pagine = Math.max(1, Math.ceil(elenco.length / PER_PAGINA) || 1);
-  if (pagina > pagine - 1) pagina = Math.max(0, pagine - 1);
-  const visibili = elenco.slice(pagina * PER_PAGINA, (pagina + 1) * PER_PAGINA);
-  if (!visibili.length) {
-    const vuoto = document.createElement("p");
-    vuoto.className = "paesi-vuoto";
-    vuoto.textContent = "Nessun paese configurato";
-    griglia.appendChild(vuoto);
+  const tbody = $("paesi-tbody");
+  if (!elenco.length) {
+    tbody.innerHTML = '<tr><td colspan="3" class="empty">Nessun paese configurato</td></tr>';
+    return;
   }
-  visibili.forEach((paese) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "paesi-voce";
-    tasto.textContent = `${paese.nome} · ${paese.codice}`;
-    tasto.setAttribute("aria-pressed", String(selezionatoId === paese.id));
-    tasto.addEventListener("click", () => {
-      selezionatoId = selezionatoId === paese.id ? null : paese.id;
-      disegnaElenco();
-    });
-    griglia.appendChild(tasto);
-  });
-  $("btn-paesi-indietro").disabled = pagina <= 0;
-  $("btn-paesi-avanti").disabled = pagina >= pagine - 1;
-  const scelto = Boolean(paeseSelezionato());
-  $("btn-modifica-paese").disabled = !scelto;
-  $("btn-elimina-paese").disabled = !scelto;
+  tbody.innerHTML = elenco.map((paese) => `
+    <tr>
+      <td>${esc(paese.nome)}</td>
+      <td>${esc(paese.codice)}</td>
+      <td class="row-actions">
+        <button class="btn ghost" type="button" data-action="edit-paese" data-id="${esc(paese.id)}">Modifica</button>
+        <button class="btn danger" type="button" data-action="delete-paese" data-id="${esc(paese.id)}">Elimina</button>
+      </td>
+    </tr>`).join("");
 }
 
 export async function loadPaesi() {
   try {
     elenco = await api("/api/v1/paesi");
     $("paesi-errore").textContent = "";
+    disegnaElenco();
   } catch (error) {
     elenco = [];
+    $("paesi-tbody").innerHTML = `<tr><td colspan="3" class="empty">${esc(error.message)}</td></tr>`;
     $("paesi-errore").textContent = error.message;
   }
-  if (!paeseSelezionato()) selezionatoId = null;
-  disegnaElenco();
 }
 
-function disegnaCampi() {
-  const nomeBtn = $("paesi-campo-nome");
-  const codiceBtn = $("paesi-campo-codice");
-  nomeBtn.textContent = nome || "Nome";
-  codiceBtn.textContent = codice || "Codice";
-  nomeBtn.dataset.vuoto = String(!nome);
-  codiceBtn.dataset.vuoto = String(!codice);
-  nomeBtn.setAttribute("aria-pressed", String(campo === "nome"));
-  codiceBtn.setAttribute("aria-pressed", String(campo === "codice"));
-}
-
-function disegnaScorciatoie() {
-  const contenitore = $("paesi-scorciatoie");
-  contenitore.replaceChildren();
-  if (eliminazione || modificaId) return;
-  const presenti = new Set(elenco.map((paese) => paese.codice));
-  SEMI.filter((seme) => !presenti.has(seme.codice)).forEach((seme) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "paesi-scorciatoia";
-    tasto.textContent = `${seme.nome} · ${seme.codice}`;
-    tasto.addEventListener("click", () => {
-      nome = seme.nome;
-      codice = seme.codice;
-      campo = "nome";
-      $("paesi-form-errore").textContent = "";
-      disegnaCampi();
-    });
-    contenitore.appendChild(tasto);
-  });
-}
-
-function aggiungiCarattere(carattere) {
-  if (campo === "codice") {
-    if (!/^[A-Z]$/.test(carattere) || codice.length >= 2) return;
-    codice += carattere;
-  } else if (nome.length < 80) {
-    nome += carattere;
-  }
-  $("paesi-form-errore").textContent = "";
-  disegnaCampi();
-}
-
-function cancellaCarattere() {
-  if (campo === "codice") codice = codice.slice(0, -1);
-  else nome = nome.slice(0, -1);
-  disegnaCampi();
-}
-
-function apriDialog({ titolo, testo, elimina }) {
-  eliminazione = elimina;
-  campo = "nome";
-  $("paesi-dialog-titolo").textContent = titolo;
-  $("paesi-dialog-testo").hidden = !testo;
-  $("paesi-dialog-testo").textContent = testo || "";
-  $("paesi-campi").hidden = elimina;
-  $("paesi-tastiera").hidden = elimina;
-  $("btn-salva-paese").hidden = elimina;
-  $("btn-conferma-elimina-paese").hidden = !elimina;
-  $("paesi-form-errore").textContent = "";
-  disegnaCampi();
-  disegnaScorciatoie();
-  $("paesi-dialog").showModal();
+function apriDialog() {
+  const dialog = $("paesi-dialog");
+  dialog.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
 }
 
 function chiudiDialog() {
   const dialog = $("paesi-dialog");
   if (dialog.open) dialog.close();
-  eliminazione = false;
-  modificaId = null;
 }
 
 function apriNuovo() {
-  modificaId = null;
-  nome = "";
-  codice = "";
-  apriDialog({ titolo: "Nuovo paese", elimina: false });
+  $("paesi-id").value = "";
+  $("paesi-nome").value = "";
+  $("paesi-codice").value = "";
+  $("paesi-form-title").textContent = "Nuovo paese";
+  $("paesi-form-errore").textContent = "";
+  apriDialog();
 }
 
-function apriModifica() {
-  const paese = paeseSelezionato();
+function apriModifica(id) {
+  const paese = paesePerId(id);
   if (!paese) return;
-  modificaId = paese.id;
-  nome = paese.nome;
-  codice = paese.codice;
-  apriDialog({ titolo: "Modifica paese", elimina: false });
-}
-
-function apriElimina() {
-  const paese = paeseSelezionato();
-  if (!paese) return;
-  modificaId = paese.id;
-  nome = paese.nome;
-  codice = paese.codice;
-  apriDialog({
-    titolo: "Elimina paese",
-    testo: `Eliminare ${paese.nome} · ${paese.codice}? I lotti già registrati restano invariati.`,
-    elimina: true,
-  });
+  $("paesi-id").value = paese.id;
+  $("paesi-nome").value = paese.nome;
+  $("paesi-codice").value = paese.codice;
+  $("paesi-form-title").textContent = `Modifica paese #${paese.id}`;
+  $("paesi-form-errore").textContent = "";
+  apriDialog();
 }
 
 async function salvaPaese() {
-  const nomePulito = nome.trim().replace(/\s+/g, " ");
-  const codicePulito = codice.trim().toUpperCase();
-  if (!nomePulito) {
+  const nome = $("paesi-nome").value.trim().replace(/\s+/g, " ");
+  const codice = $("paesi-codice").value.trim().toUpperCase();
+  if (!nome) {
     $("paesi-form-errore").textContent = "Inserisci il nome del paese.";
-    campo = "nome";
-    disegnaCampi();
     return;
   }
-  if (!/^[A-Z]{2}$/.test(codicePulito)) {
+  if (!/^[A-Z]{2}$/.test(codice)) {
     $("paesi-form-errore").textContent = "Il codice deve essere di due lettere.";
-    campo = "codice";
-    disegnaCampi();
     return;
   }
-  const payload = { nome: nomePulito, codice: codicePulito };
+  const id = $("paesi-id").value;
+  const payload = { nome, codice };
   try {
-    if (modificaId) {
-      await api(`/api/v1/paesi/${modificaId}`, {
+    if (id) {
+      await api(`/api/v1/paesi/${id}`, {
         method: "PUT",
         body: JSON.stringify(payload),
       });
@@ -203,79 +101,32 @@ async function salvaPaese() {
   }
 }
 
-async function confermaElimina() {
-  if (!modificaId) return;
+async function eliminaPaese(id) {
+  const paese = paesePerId(id);
+  if (!paese) return;
+  const testo = `Eliminare ${paese.nome} · ${paese.codice}? I lotti già registrati restano invariati.`;
+  if (!confirm(testo)) return;
+  $("paesi-errore").textContent = "";
   try {
-    await api(`/api/v1/paesi/${modificaId}`, { method: "DELETE" });
-    selezionatoId = null;
-    chiudiDialog();
+    await api(`/api/v1/paesi/${paese.id}`, { method: "DELETE" });
     await loadPaesi();
   } catch (error) {
-    $("paesi-form-errore").textContent = error.message;
+    $("paesi-errore").textContent = error.message;
   }
 }
 
-function costruisciTastiera() {
-  montaTastieraQwerty($("paesi-tastiera"), {
-    classeTasto: "paesi-tasto",
-    onLettera: (lettera) => aggiungiCarattere(lettera),
-    tastiExtra: [
-      {
-        testo: "SPAZIO",
-        classe: "qwerty-spazio",
-        onClick: () => {
-          if (campo === "nome") aggiungiCarattere(" ");
-        },
-      },
-      {
-        testo: "-",
-        onClick: () => {
-          if (campo === "nome") aggiungiCarattere("-");
-        },
-      },
-      {
-        testo: "'",
-        onClick: () => {
-          if (campo === "nome") aggiungiCarattere("'");
-        },
-      },
-      {
-        testo: "CANC",
-        classe: "qwerty-canc",
-        ariaLabel: "Cancella carattere",
-        onClick: () => cancellaCarattere(),
-      },
-    ],
-  });
-}
-
 export function initPaesi() {
-  costruisciTastiera();
-  alCambioTastiera(costruisciTastiera);
   $("btn-nuovo-paese").addEventListener("click", apriNuovo);
-  $("btn-modifica-paese").addEventListener("click", apriModifica);
-  $("btn-elimina-paese").addEventListener("click", apriElimina);
-  $("btn-paesi-indietro").addEventListener("click", () => {
-    pagina = Math.max(0, pagina - 1);
-    disegnaElenco();
-  });
-  $("btn-paesi-avanti").addEventListener("click", () => {
-    pagina += 1;
-    disegnaElenco();
-  });
-  $("paesi-campo-nome").addEventListener("click", () => {
-    campo = "nome";
-    disegnaCampi();
-  });
-  $("paesi-campo-codice").addEventListener("click", () => {
-    campo = "codice";
-    disegnaCampi();
-  });
   $("btn-salva-paese").addEventListener("click", salvaPaese);
-  $("btn-conferma-elimina-paese").addEventListener("click", confermaElimina);
   $("btn-annulla-paese").addEventListener("click", chiudiDialog);
-  $("paesi-dialog").addEventListener("cancel", (event) => {
-    event.preventDefault();
-    chiudiDialog();
+  $("paesi-dialog").addEventListener("click", (event) => {
+    if (event.target === $("paesi-dialog")) chiudiDialog();
+  });
+  $("paesi-tbody").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const id = Number(button.dataset.id);
+    if (button.dataset.action === "edit-paese") apriModifica(id);
+    if (button.dataset.action === "delete-paese") eliminaPaese(id);
   });
 }

@@ -1,10 +1,8 @@
-/** Anagrafica categorie di carcassa: griglia touch, etichetta e flag attivo. */
+/** Anagrafica categorie di carcassa: tabella da ufficio, come i dipendenti. */
 
 import { api } from "../api/client.js";
-import { $ } from "../core/dom.js";
-import { alCambioTastiera, montaTastieraQwerty } from "../core/qwerty.js?v=20261207-2";
+import { $, esc } from "../core/dom.js";
 
-const PER_PAGINA = 12;
 const CATALOGO = [
   { codice: "V", etichetta: "Vitello (fino a 8 mesi)" },
   { codice: "Z", etichetta: "Vitellone (da 8 a 12 mesi)" },
@@ -16,175 +14,142 @@ const CATALOGO = [
 ];
 
 let elenco = [];
-let pagina = 0;
-let selezionatoId = null;
-let modificaId = null;
-let eliminazione = false;
-let codice = "";
-let etichetta = "";
 
-function selezionata() {
-  return elenco.find((voce) => voce.id === selezionatoId) || null;
+function vocePerId(id) {
+  return elenco.find((voce) => Number(voce.id) === Number(id)) || null;
+}
+
+function mancanti() {
+  const presenti = new Set(elenco.map((voce) => voce.codice));
+  return CATALOGO.filter((seme) => !presenti.has(seme.codice));
+}
+
+function aggiornaPulsanteNuova() {
+  const pulsante = $("btn-nuova-carcassa");
+  const libere = mancanti();
+  pulsante.disabled = libere.length === 0;
+  pulsante.title = libere.length
+    ? ""
+    : "Tutte le categorie ufficiali (V, Z, A–E) sono già presenti";
 }
 
 function disegnaElenco() {
-  const griglia = $("carcassa-griglia");
-  griglia.replaceChildren();
-  const pagine = Math.max(1, Math.ceil(elenco.length / PER_PAGINA) || 1);
-  if (pagina > pagine - 1) pagina = Math.max(0, pagine - 1);
-  const visibili = elenco.slice(pagina * PER_PAGINA, (pagina + 1) * PER_PAGINA);
-  if (!visibili.length) {
-    const vuoto = document.createElement("p");
-    vuoto.className = "paesi-vuoto";
-    vuoto.textContent = "Nessuna categoria di carcassa configurata";
-    griglia.appendChild(vuoto);
+  const tbody = $("carcassa-tbody");
+  if (!elenco.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">Nessuna categoria di carcassa</td></tr>';
+    aggiornaPulsanteNuova();
+    return;
   }
-  visibili.forEach((voce) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "paesi-voce carcassa-voce";
-    if (!voce.attivo) tasto.classList.add("spenta");
-    tasto.setAttribute("aria-pressed", String(selezionatoId === voce.id));
-    const titolo = document.createElement("span");
-    titolo.textContent = `${voce.codice} — ${voce.etichetta}`;
-    const stato = document.createElement("span");
-    stato.className = "carcassa-stato";
-    stato.textContent = voce.attivo ? "Attiva" : "Disattivata";
-    tasto.append(titolo, stato);
-    tasto.addEventListener("click", () => {
-      selezionatoId = selezionatoId === voce.id ? null : voce.id;
-      disegnaElenco();
-    });
-    griglia.appendChild(tasto);
-  });
-  $("btn-carcassa-indietro").disabled = pagina <= 0;
-  $("btn-carcassa-avanti").disabled = pagina >= pagine - 1;
-  const voce = selezionata();
-  $("btn-modifica-carcassa").disabled = !voce;
-  $("btn-elimina-carcassa").disabled = !voce;
-  const attiva = $("btn-attiva-carcassa");
-  attiva.disabled = !voce;
-  attiva.textContent = voce && !voce.attivo ? "Attiva" : "Disattiva";
+  tbody.innerHTML = elenco.map((voce) => `
+    <tr>
+      <td>${esc(voce.codice)}</td>
+      <td>${esc(voce.etichetta)}</td>
+      <td>${esc(voce.categoria_articolo ?? "")}</td>
+      <td>${voce.attivo ? "Attiva" : "Disattivata"}</td>
+      <td class="row-actions">
+        <button class="btn ghost" type="button" data-action="edit-carcassa" data-id="${esc(voce.id)}">Modifica</button>
+        <button class="btn ghost" type="button" data-action="toggle-carcassa" data-id="${esc(voce.id)}">${voce.attivo ? "Disattiva" : "Riattiva"}</button>
+        <button class="btn danger" type="button" data-action="delete-carcassa" data-id="${esc(voce.id)}">Elimina</button>
+      </td>
+    </tr>`).join("");
+  aggiornaPulsanteNuova();
 }
 
 export async function loadCategorieCarcassa() {
   try {
     elenco = await api("/api/v1/categorie-carcassa");
     $("carcassa-errore").textContent = "";
+    disegnaElenco();
   } catch (error) {
     elenco = [];
+    $("carcassa-tbody").innerHTML = `<tr><td colspan="5" class="empty">${esc(error.message)}</td></tr>`;
     $("carcassa-errore").textContent = error.message;
+    aggiornaPulsanteNuova();
   }
-  if (!selezionata()) selezionatoId = null;
-  disegnaElenco();
 }
 
-function disegnaCampo() {
-  const campo = $("carcassa-campo-etichetta");
-  campo.textContent = etichetta || "Etichetta";
-  campo.dataset.vuoto = String(!etichetta);
-}
-
-function disegnaScorciatoie() {
-  const contenitore = $("carcassa-scorciatoie");
-  contenitore.replaceChildren();
-  if (eliminazione || modificaId) return;
-  const presenti = new Set(elenco.map((voce) => voce.codice));
-  CATALOGO.filter((seme) => !presenti.has(seme.codice)).forEach((seme) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "paesi-scorciatoia";
-    tasto.textContent = `${seme.codice} — ${seme.etichetta}`;
-    tasto.addEventListener("click", () => {
-      codice = seme.codice;
-      etichetta = seme.etichetta;
-      $("carcassa-form-errore").textContent = "";
-      $("carcassa-dialog-titolo").textContent = `Nuova categoria ${seme.codice}`;
-      disegnaCampo();
-    });
-    contenitore.appendChild(tasto);
-  });
-}
-
-function aggiungiCarattere(carattere) {
-  if (etichetta.length >= 80) return;
-  etichetta += carattere;
-  $("carcassa-form-errore").textContent = "";
-  disegnaCampo();
-}
-
-function apriDialog({ titolo, testo, elimina }) {
-  eliminazione = elimina;
-  $("carcassa-dialog-titolo").textContent = titolo;
-  $("carcassa-dialog-testo").hidden = !testo;
-  $("carcassa-dialog-testo").textContent = testo || "";
-  $("carcassa-campi").hidden = elimina;
-  $("carcassa-tastiera").hidden = elimina;
-  $("btn-salva-carcassa").hidden = elimina;
-  $("btn-conferma-elimina-carcassa").hidden = !elimina;
-  $("carcassa-form-errore").textContent = "";
-  disegnaCampo();
-  disegnaScorciatoie();
-  $("carcassa-dialog").showModal();
+function apriDialog() {
+  const dialog = $("carcassa-dialog");
+  dialog.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
 }
 
 function chiudiDialog() {
   const dialog = $("carcassa-dialog");
   if (dialog.open) dialog.close();
-  eliminazione = false;
-  modificaId = null;
-  codice = "";
 }
 
-function apriNuova() {
-  modificaId = null;
-  codice = "";
-  etichetta = "";
-  apriDialog({ titolo: "Nuova categoria", elimina: false });
-}
-
-function apriModifica() {
-  const voce = selezionata();
-  if (!voce) return;
-  modificaId = voce.id;
-  codice = voce.codice;
-  etichetta = voce.etichetta;
-  apriDialog({ titolo: `Modifica ${voce.codice}`, elimina: false });
-}
-
-function apriElimina() {
-  const voce = selezionata();
-  if (!voce) return;
-  modificaId = voce.id;
-  codice = voce.codice;
-  etichetta = voce.etichetta;
-  apriDialog({
-    titolo: "Elimina categoria",
-    testo: `Eliminare ${voce.codice} — ${voce.etichetta}? I lotti già registrati restano invariati.`,
-    elimina: true,
+function riempiCodici(selezionato = "") {
+  const select = $("carcassa-codice");
+  select.replaceChildren();
+  mancanti().forEach((seme) => {
+    const option = document.createElement("option");
+    option.value = seme.codice;
+    option.textContent = `${seme.codice} — ${seme.etichetta}`;
+    option.dataset.etichetta = seme.etichetta;
+    option.selected = seme.codice === selezionato;
+    select.appendChild(option);
   });
 }
 
+function applicaEtichettaCatalogo() {
+  const option = $("carcassa-codice").selectedOptions[0];
+  if (!option) return;
+  $("carcassa-etichetta").value = option.dataset.etichetta || "";
+  $("carcassa-form-errore").textContent = "";
+}
+
+function apriNuova() {
+  const libere = mancanti();
+  if (!libere.length) return;
+  $("carcassa-id").value = "";
+  $("carcassa-form-title").textContent = "Nuova categoria";
+  $("carcassa-codice-scelta").hidden = false;
+  $("carcassa-codice-fisso").hidden = true;
+  $("carcassa-attivo-label").hidden = true;
+  riempiCodici(libere[0].codice);
+  applicaEtichettaCatalogo();
+  $("carcassa-form-errore").textContent = "";
+  apriDialog();
+}
+
+function apriModifica(id) {
+  const voce = vocePerId(id);
+  if (!voce) return;
+  $("carcassa-id").value = voce.id;
+  $("carcassa-form-title").textContent = `Modifica categoria ${voce.codice}`;
+  $("carcassa-codice-scelta").hidden = true;
+  $("carcassa-codice-fisso").hidden = false;
+  $("carcassa-codice-valore").value = voce.codice;
+  $("carcassa-etichetta").value = voce.etichetta;
+  $("carcassa-attivo-label").hidden = false;
+  $("carcassa-attivo").checked = Boolean(voce.attivo);
+  $("carcassa-form-errore").textContent = "";
+  apriDialog();
+}
+
 async function salvaCategoria() {
-  const etichettaPulita = etichetta.trim().replace(/\s+/g, " ");
-  if (!etichettaPulita) {
+  const etichetta = $("carcassa-etichetta").value.trim().replace(/\s+/g, " ");
+  if (!etichetta) {
     $("carcassa-form-errore").textContent = "Inserisci l'etichetta.";
     return;
   }
+  const id = $("carcassa-id").value;
   try {
-    if (modificaId) {
-      await api(`/api/v1/categorie-carcassa/${modificaId}`, {
+    if (id) {
+      await api(`/api/v1/categorie-carcassa/${id}`, {
         method: "PUT",
-        body: JSON.stringify({ etichetta: etichettaPulita }),
+        body: JSON.stringify({ etichetta, attivo: $("carcassa-attivo").checked }),
       });
     } else {
+      const codice = $("carcassa-codice").value;
       if (!codice) {
         $("carcassa-form-errore").textContent = "Scegli la categoria da ripristinare.";
         return;
       }
       await api("/api/v1/categorie-carcassa", {
         method: "POST",
-        body: JSON.stringify({ codice, etichetta: etichettaPulita }),
+        body: JSON.stringify({ codice, etichetta }),
       });
     }
     chiudiDialog();
@@ -194,20 +159,22 @@ async function salvaCategoria() {
   }
 }
 
-async function confermaElimina() {
-  if (!modificaId) return;
+async function eliminaCategoria(id) {
+  const voce = vocePerId(id);
+  if (!voce) return;
+  const testo = `Eliminare ${voce.codice} — ${voce.etichetta}? I lotti già registrati restano invariati.`;
+  if (!confirm(testo)) return;
+  $("carcassa-errore").textContent = "";
   try {
-    await api(`/api/v1/categorie-carcassa/${modificaId}`, { method: "DELETE" });
-    selezionatoId = null;
-    chiudiDialog();
+    await api(`/api/v1/categorie-carcassa/${voce.id}`, { method: "DELETE" });
     await loadCategorieCarcassa();
   } catch (error) {
-    $("carcassa-form-errore").textContent = error.message;
+    $("carcassa-errore").textContent = error.message;
   }
 }
 
-async function cambiaAttivo() {
-  const voce = selezionata();
+async function cambiaAttivo(id) {
+  const voce = vocePerId(id);
   if (!voce) return;
   $("carcassa-errore").textContent = "";
   try {
@@ -221,66 +188,20 @@ async function cambiaAttivo() {
   }
 }
 
-function costruisciTastiera() {
-  const contenitore = $("carcassa-tastiera");
-  montaTastieraQwerty(contenitore, {
-    classeTasto: "paesi-tasto",
-    onLettera: (lettera) => aggiungiCarattere(lettera),
-    tastiExtra: [
-      {
-        testo: "SPAZIO",
-        classe: "qwerty-spazio",
-        onClick: () => aggiungiCarattere(" "),
-      },
-      { testo: "-", onClick: () => aggiungiCarattere("-") },
-      { testo: "'", onClick: () => aggiungiCarattere("'") },
-      { testo: "(", onClick: () => aggiungiCarattere("(") },
-      { testo: ")", onClick: () => aggiungiCarattere(")") },
-      {
-        testo: "CANC",
-        classe: "qwerty-canc",
-        ariaLabel: "Cancella carattere",
-        onClick: () => {
-          etichetta = etichetta.slice(0, -1);
-          disegnaCampo();
-        },
-      },
-    ],
-  });
-  const cifre = document.createElement("div");
-  cifre.className = "qwerty-riga";
-  cifre.dataset.riga = "extra";
-  "0123456789".split("").forEach((cifra) => {
-    const tasto = document.createElement("button");
-    tasto.type = "button";
-    tasto.className = "paesi-tasto";
-    tasto.textContent = cifra;
-    tasto.addEventListener("click", () => aggiungiCarattere(cifra));
-    cifre.appendChild(tasto);
-  });
-  contenitore.appendChild(cifre);
-}
-
 export function initCategorieCarcassa() {
-  costruisciTastiera();
-  alCambioTastiera(costruisciTastiera);
   $("btn-nuova-carcassa").addEventListener("click", apriNuova);
-  $("btn-modifica-carcassa").addEventListener("click", apriModifica);
-  $("btn-elimina-carcassa").addEventListener("click", apriElimina);
-  $("btn-attiva-carcassa").addEventListener("click", cambiaAttivo);
-  $("btn-carcassa-indietro").addEventListener("click", () => {
-    pagina = Math.max(0, pagina - 1);
-    disegnaElenco();
-  });
-  $("btn-carcassa-avanti").addEventListener("click", () => {
-    pagina += 1;
-    disegnaElenco();
-  });
   $("btn-salva-carcassa").addEventListener("click", salvaCategoria);
-  $("btn-conferma-elimina-carcassa").addEventListener("click", confermaElimina);
   $("btn-annulla-carcassa").addEventListener("click", chiudiDialog);
-  $("carcassa-dialog").addEventListener("cancel", (event) => {
-    event.preventDefault();
-    chiudiDialog();
+  $("carcassa-codice").addEventListener("change", applicaEtichettaCatalogo);
+  $("carcassa-dialog").addEventListener("click", (event) => {
+    if (event.target === $("carcassa-dialog")) chiudiDialog();
+  });
+  $("carcassa-tbody").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const id = Number(button.dataset.id);
+    if (button.dataset.action === "edit-carcassa") apriModifica(id);
+    if (button.dataset.action === "toggle-carcassa") cambiaAttivo(id);
+    if (button.dataset.action === "delete-carcassa") eliminaCategoria(id);
   });
 }

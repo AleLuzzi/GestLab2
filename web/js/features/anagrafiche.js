@@ -67,11 +67,11 @@ async function deleteResource(endpoint, id, label, reload) {
 }
 
 export const loadDipendenti = () => renderTable("dip-tbody", "/api/v1/dipendenti", (item) => `
-  <td>${esc(item.id)}</td><td>${esc(item.nome)}</td><td>${esc(item.cognome ?? "")}</td>
+  <td>${esc(item.nome)}</td><td>${esc(item.cognome ?? "")}</td>
   <td>${esc(item.email)}</td><td>${esc(item.reparto_nome ?? "")}</td><td class="row-actions">
     <button class="btn ghost" data-action="edit-dip" data-id="${esc(item.id)}">Modifica</button>
     <button class="btn danger" data-action="delete-dip" data-id="${esc(item.id)}">Elimina</button>
-  </td>`, "Nessun dipendente", 6);
+  </td>`, "Nessun dipendente", 5);
 
 function renderArticoli() {
   const tbody = $("articoli-tbody");
@@ -85,12 +85,11 @@ function renderArticoli() {
     const messaggio = articoliCache.length
       ? "Nessun articolo corrisponde al filtro"
       : "Nessun articolo. Aggiungine uno per iniziare.";
-    tbody.innerHTML = `<tr><td colspan="10" class="empty">${messaggio}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${messaggio}</td></tr>`;
     return;
   }
   tbody.innerHTML = articoli.map((articolo) => `
     <tr>
-      <td>${esc(articolo.id)}</td>
       <td>${esc(articolo.codice ?? "")}</td>
       <td>${esc(articolo.nome)}</td>
       <td>${esc(articolo.categoria ?? "")}</td>
@@ -114,22 +113,22 @@ export const loadArticoli = async () => {
     articoliCache = await api("/api/v1/articoli");
     renderArticoli();
   } catch (error) {
-    tbody.innerHTML = `<tr><td colspan="10" class="empty">${esc(error.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${esc(error.message)}</td></tr>`;
   }
 };
 
 export const loadCategorie = () => renderTable("merc-tbody", "/api/v1/categorie", (item) => `
-  <td>${esc(item.id)}</td><td>${esc(item.nome)}</td><td class="row-actions">
+  <td>${esc(item.nome)}</td><td class="row-actions">
     <button class="btn ghost" data-action="edit-categoria" data-id="${esc(item.id)}">Modifica</button>
     <button class="btn danger" data-action="delete-categoria" data-id="${esc(item.id)}">Elimina</button>
-  </td>`, "Nessuna categoria", 3);
+  </td>`, "Nessuna categoria", 2);
 
 export const loadReparti = () => renderTable("reparti-tbody", "/api/v1/reparti", (item) => `
-  <td>${esc(item.id)}</td><td>${esc(item.reparto)}</td><td>${esc(item.flag1_dip ? "Sì" : "No")}</td>
+  <td>${esc(item.reparto)}</td><td>${esc(item.flag1_dip ? "Sì" : "No")}</td>
   <td>${esc(item.flag2_prod ? "Sì" : "No")}</td><td class="row-actions">
     <button class="btn ghost" data-action="edit-reparto" data-id="${esc(item.id)}">Modifica</button>
     <button class="btn danger" data-action="delete-reparto" data-id="${esc(item.id)}">Elimina</button>
-  </td>`, "Nessun reparto", 5);
+  </td>`, "Nessun reparto", 4);
 
 function renderSoggetti() {
   const search = $("anagrafiche-search").value.trim().toLocaleLowerCase("it");
@@ -147,7 +146,7 @@ function renderSoggetti() {
   });
   const tbody = $("fornitori-tbody");
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty">Nessuna anagrafica trovata</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">Nessuna anagrafica trovata</td></tr>';
     return;
   }
   tbody.innerHTML = filtered.map((item) => {
@@ -156,7 +155,7 @@ function renderSoggetti() {
       item.ruolo_fornitore ? "Fornitore" : "",
     ].filter(Boolean).join(" · ");
     return `<tr>
-      <td>${esc(item.id)}</td><td>${esc(item.denominazione)}</td><td>${esc(ruoli)}</td>
+      <td>${esc(item.denominazione)}</td><td>${esc(ruoli)}</td>
       <td>${esc(item.citta ?? "")}</td><td>${esc(item.partita_iva ?? "")}</td>
       <td>${item.attivo ? "Attiva" : "Disattivata"}</td><td class="row-actions">
         <button class="btn ghost" data-action="edit-fornitore" data-id="${esc(item.id)}">Modifica</button>
@@ -173,7 +172,7 @@ export const loadFornitori = async () => {
     soggettiCache = await api("/api/v1/soggetti");
     renderSoggetti();
   } catch (error) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty">${esc(error.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${esc(error.message)}</td></tr>`;
   }
 };
 

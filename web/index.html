@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261216-1" />
+  <link rel="stylesheet" href="/static/app.css?v=20261217-3" />
 </head>
 <body>
   <!-- Login view -->
@@ -752,7 +752,7 @@
           </div>
         </div>
         <table class="table">
-          <thead><tr><th>ID</th><th>Nome</th><th>Cognome</th><th>Email</th><th>Reparto</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Nome</th><th>Cognome</th><th>Email</th><th>Reparto</th><th>Azioni</th></tr></thead>
           <tbody id="dip-tbody"></tbody>
         </table>
         <dialog id="dip-dialog" class="anagrafiche-dialog" aria-labelledby="dip-form-title">
@@ -823,7 +823,7 @@
           </div>
         </dialog>
         <table class="table">
-          <thead><tr><th>ID</th><th>Codice</th><th>Nome</th><th>Categoria</th><th>Unità di misura</th><th>EAN</th><th>Prezzo unitario</th><th>Stato</th><th>Input lavorazione</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Codice</th><th>Nome</th><th>Categoria</th><th>Unità di misura</th><th>EAN</th><th>Prezzo unitario</th><th>Stato</th><th>Input lavorazione</th><th>Azioni</th></tr></thead>
           <tbody id="articoli-tbody"></tbody>
         </table>
       </section>
@@ -838,7 +838,7 @@
           </div>
         </div>
         <table class="table">
-          <thead><tr><th>ID</th><th>Nome</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Nome</th><th>Azioni</th></tr></thead>
           <tbody id="merc-tbody"></tbody>
         </table>
         <div id="merc-form" class="form-card" style="display:none">
@@ -862,31 +862,31 @@
           </div>
         </div>
         <p id="paesi-errore" class="error" role="alert"></p>
-        <div id="paesi-griglia" class="paesi-griglia" role="group" aria-label="Paesi"></div>
-        <div class="paesi-pagine">
-          <button id="btn-paesi-indietro" class="btn ghost" type="button">&lt; INDIETRO</button>
-          <button id="btn-paesi-avanti" class="btn ghost" type="button">AVANTI &gt;</button>
-        </div>
-        <div class="row">
-          <button id="btn-modifica-paese" class="btn primary" type="button" disabled>Modifica</button>
-          <button id="btn-elimina-paese" class="btn danger" type="button" disabled>Elimina</button>
-        </div>
-        <dialog id="paesi-dialog" class="paesi-dialog" aria-labelledby="paesi-dialog-titolo">
-          <div class="paesi-dialog-testata">
-            <h2 id="paesi-dialog-titolo">Nuovo paese</h2>
-            <button id="btn-annulla-paese" class="paesi-annulla" type="button">ANNULLA</button>
-          </div>
-          <p id="paesi-dialog-testo" class="paesi-dialog-testo" hidden></p>
-          <div id="paesi-campi">
-            <button id="paesi-campo-nome" class="paesi-display" type="button" aria-pressed="true">Nome</button>
-            <button id="paesi-campo-codice" class="paesi-display" type="button" aria-pressed="false">Codice</button>
-          </div>
-          <div id="paesi-scorciatoie" class="paesi-scorciatoie"></div>
-          <div id="paesi-tastiera" class="paesi-tastiera"></div>
-          <p id="paesi-form-errore" class="error" role="alert"></p>
-          <div class="paesi-dialog-azioni">
-            <button id="btn-salva-paese" class="btn primary" type="button">SALVA</button>
-            <button id="btn-conferma-elimina-paese" class="btn danger" type="button" hidden>ELIMINA</button>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Codice</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="paesi-tbody"></tbody>
+        </table>
+        <dialog id="paesi-dialog" class="anagrafiche-dialog" aria-labelledby="paesi-form-title">
+          <div id="paesi-form" class="form-card">
+            <h3 id="paesi-form-title">Nuovo paese</h3>
+            <input type="hidden" id="paesi-id" />
+            <label>Nome
+              <input type="text" id="paesi-nome" maxlength="80" required />
+            </label>
+            <label>Codice
+              <input type="text" id="paesi-codice" maxlength="2" required />
+            </label>
+            <div class="row">
+              <button id="btn-salva-paese" class="btn primary" type="button">Salva</button>
+              <button id="btn-annulla-paese" class="btn ghost" type="button">Annulla</button>
+            </div>
+            <div id="paesi-form-errore" class="error"></div>
           </div>
         </dialog>
       </section>
@@ -900,31 +900,39 @@
           </div>
         </div>
         <p id="carcassa-errore" class="error" role="alert"></p>
-        <div id="carcassa-griglia" class="paesi-griglia" role="group" aria-label="Categorie di carcassa"></div>
-        <div class="paesi-pagine">
-          <button id="btn-carcassa-indietro" class="btn ghost" type="button">&lt; INDIETRO</button>
-          <button id="btn-carcassa-avanti" class="btn ghost" type="button">AVANTI &gt;</button>
-        </div>
-        <div class="carcassa-azioni">
-          <button id="btn-modifica-carcassa" class="btn primary" type="button" disabled>Modifica</button>
-          <button id="btn-attiva-carcassa" class="btn ghost" type="button" disabled>Attiva</button>
-          <button id="btn-elimina-carcassa" class="btn danger" type="button" disabled>Elimina</button>
-        </div>
-        <dialog id="carcassa-dialog" class="paesi-dialog" aria-labelledby="carcassa-dialog-titolo">
-          <div class="paesi-dialog-testata">
-            <h2 id="carcassa-dialog-titolo">Nuova categoria</h2>
-            <button id="btn-annulla-carcassa" class="paesi-annulla" type="button">ANNULLA</button>
-          </div>
-          <p id="carcassa-dialog-testo" class="paesi-dialog-testo" hidden></p>
-          <div id="carcassa-campi">
-            <button id="carcassa-campo-etichetta" class="paesi-display" type="button" aria-pressed="true">Etichetta</button>
-          </div>
-          <div id="carcassa-scorciatoie" class="paesi-scorciatoie"></div>
-          <div id="carcassa-tastiera" class="paesi-tastiera"></div>
-          <p id="carcassa-form-errore" class="error" role="alert"></p>
-          <div class="paesi-dialog-azioni">
-            <button id="btn-salva-carcassa" class="btn primary" type="button">SALVA</button>
-            <button id="btn-conferma-elimina-carcassa" class="btn danger" type="button" hidden>ELIMINA</button>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Codice</th>
+              <th>Etichetta</th>
+              <th>Categoria articolo</th>
+              <th>Stato</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="carcassa-tbody"></tbody>
+        </table>
+        <dialog id="carcassa-dialog" class="anagrafiche-dialog" aria-labelledby="carcassa-form-title">
+          <div id="carcassa-form" class="form-card">
+            <h3 id="carcassa-form-title">Nuova categoria</h3>
+            <input type="hidden" id="carcassa-id" />
+            <label id="carcassa-codice-scelta">Codice
+              <select id="carcassa-codice"></select>
+            </label>
+            <label id="carcassa-codice-fisso" hidden>Codice
+              <input type="text" id="carcassa-codice-valore" readonly />
+            </label>
+            <label>Etichetta
+              <input type="text" id="carcassa-etichetta" maxlength="80" required />
+            </label>
+            <label id="carcassa-attivo-label" hidden>
+              <input type="checkbox" id="carcassa-attivo" /> Attiva
+            </label>
+            <div class="row">
+              <button id="btn-salva-carcassa" class="btn primary" type="button">Salva</button>
+              <button id="btn-annulla-carcassa" class="btn ghost" type="button">Annulla</button>
+            </div>
+            <div id="carcassa-form-errore" class="error"></div>
           </div>
         </dialog>
       </section>
@@ -939,7 +947,7 @@
           </div>
         </div>
         <table class="table">
-          <thead><tr><th>ID</th><th>Nome</th><th>Abilitato dipendenti</th><th>Abilitato prodotti</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Nome</th><th>Abilitato dipendenti</th><th>Abilitato prodotti</th><th>Azioni</th></tr></thead>
           <tbody id="reparti-tbody"></tbody>
         </table>
         <div id="reparti-form" class="form-card" style="display:none">
@@ -985,7 +993,7 @@
           </label>
         </div>
         <table class="table">
-          <thead><tr><th>ID</th><th>Denominazione</th><th>Ruoli</th><th>Città</th><th>Partita IVA</th><th>Stato</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Denominazione</th><th>Ruoli</th><th>Città</th><th>Partita IVA</th><th>Stato</th><th>Azioni</th></tr></thead>
           <tbody id="fornitori-tbody"></tbody>
         </table>
         <dialog id="fornitori-dialog" class="anagrafiche-dialog" aria-labelledby="fornitori-form-title">
@@ -1492,6 +1500,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261215-2"></script>
+<script type="module" src="/static/js/app.js?v=20261217-4"></script>
 </body>
 </html>
