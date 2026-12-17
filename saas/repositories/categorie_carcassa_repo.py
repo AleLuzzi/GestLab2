@@ -12,11 +12,11 @@ from core.db import connection
 CATALOGO = (
     ("V", "Vitello (fino a 8 mesi)", "Vitello"),
     ("Z", "Vitellone (da 8 a 12 mesi)", "Bovino"),
-    ("A", "Bovino adulto", "Bovino"),
-    ("B", "Bovino adulto", "Bovino"),
-    ("C", "Bovino adulto", "Bovino"),
-    ("D", "Bovino adulto", "Bovino"),
-    ("E", "Bovino adulto", "Bovino"),
+    ("A", "Maschio non castrato (12-24 mesi)", "Bovino"),
+    ("B", "Maschio non castrato (da 24 mesi)", "Bovino"),
+    ("C", "Maschio castrato (da 12 mesi)", "Bovino"),
+    ("D", "Femmina che ha già figliato", "Bovino"),
+    ("E", "Altra femmina (da 12 mesi)", "Bovino"),
 )
 _PER_CODICE = {codice: (etichetta, articolo) for codice, etichetta, articolo in CATALOGO}
 ORDINE_SQL = "FIELD(`codice`, 'V', 'Z', 'A', 'B', 'C', 'D', 'E')"

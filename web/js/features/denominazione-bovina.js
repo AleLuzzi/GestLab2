@@ -4,11 +4,11 @@ const OPZIONI = {
   Vitello: [{ value: "V", label: "V — Vitello (fino a 8 mesi)" }],
   Bovino: [
     { value: "Z", label: "Z — Vitellone (da 8 a 12 mesi)" },
-    { value: "A", label: "A — Bovino adulto" },
-    { value: "B", label: "B — Bovino adulto" },
-    { value: "C", label: "C — Bovino adulto" },
-    { value: "D", label: "D — Bovino adulto" },
-    { value: "E", label: "E — Bovino adulto" },
+    { value: "A", label: "A — Maschio non castrato (12-24 mesi)" },
+    { value: "B", label: "B — Maschio non castrato (da 24 mesi)" },
+    { value: "C", label: "C — Maschio castrato (da 12 mesi)" },
+    { value: "D", label: "D — Femmina che ha già figliato" },
+    { value: "E", label: "E — Altra femmina (da 12 mesi)" },
   ],
 };
 

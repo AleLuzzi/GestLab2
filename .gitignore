@@ -5,6 +5,7 @@ venv
 logs/
 backups/
 .github/
+.pytest_cache/
 
 # Segreti: non committare .env (mantieni .env.example)
 .env

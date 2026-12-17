@@ -61,6 +61,7 @@ MIGRATION_ORDER = (
     "20261207_sezionamento_origine.sql",
     "20261208_categorie_carcassa.sql",
     "20261217_terminale_pin.sql",
+    "20261217_etichette_carcassa_ue.sql",
 )
 
 
@@ -697,6 +698,7 @@ def _migrazione_gia_applicata(cursor, migrazione):
     if migrazione in (
         "20261129_catalogo_agnello.sql",
         "20261203_quinto_quarto_bovino.sql",
+        "20261217_etichette_carcassa_ue.sql",
     ):
         # Dati, non schema: su un database già esistente va eseguita.
         # Gli INSERT sono idempotenti. Un database nuovo la registra

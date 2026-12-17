@@ -24,7 +24,7 @@ import {
   testoImportNonUe,
   testoOrigine,
   testoOrigine1337,
-} from "./denominazione-bovina.js?v=20261207-3";
+} from "./denominazione-bovina.js?v=20261217-5";
 
 const ORDINE_CARCASSA = ["V", "Z", "A", "B", "C", "D", "E"];
 

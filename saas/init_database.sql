@@ -264,11 +264,11 @@ FROM `tenant` AS `t`
 CROSS JOIN (
   SELECT 'V' AS `codice`, 'Vitello (fino a 8 mesi)' AS `etichetta`, 'Vitello' AS `categoria_articolo`
   UNION ALL SELECT 'Z', 'Vitellone (da 8 a 12 mesi)', 'Bovino'
-  UNION ALL SELECT 'A', 'Bovino adulto', 'Bovino'
-  UNION ALL SELECT 'B', 'Bovino adulto', 'Bovino'
-  UNION ALL SELECT 'C', 'Bovino adulto', 'Bovino'
-  UNION ALL SELECT 'D', 'Bovino adulto', 'Bovino'
-  UNION ALL SELECT 'E', 'Bovino adulto', 'Bovino'
+  UNION ALL SELECT 'A', 'Maschio non castrato (12-24 mesi)', 'Bovino'
+  UNION ALL SELECT 'B', 'Maschio non castrato (da 24 mesi)', 'Bovino'
+  UNION ALL SELECT 'C', 'Maschio castrato (da 12 mesi)', 'Bovino'
+  UNION ALL SELECT 'D', 'Femmina che ha già figliato', 'Bovino'
+  UNION ALL SELECT 'E', 'Altra femmina (da 12 mesi)', 'Bovino'
 ) AS `semi`
 WHERE NOT EXISTS (
   SELECT 1

@@ -805,6 +805,19 @@ class BootstrapMigrationsTests(unittest.TestCase):
             self.assertIn(codice, sql)
         self.assertEqual(sql.count("NOT EXISTS"), 2)
 
+    def test_etichette_carcassa_ue_aggiorna_solo_il_seme(self):
+        migration = "20261217_etichette_carcassa_ue.sql"
+        self.assertEqual(bootstrap.MIGRATION_ORDER[-1], migration)
+        self.assertFalse(bootstrap._migrazione_gia_applicata(object(), migration))
+        statements = bootstrap._parse_sql_statements(
+            Path(bootstrap.MIGRATIONS_DIR, migration).read_text(encoding="utf-8")
+        )
+        self.assertEqual(len(statements), 5)
+        sql = " ".join(statements)
+        self.assertIn("Maschio non castrato (12-24 mesi)", sql)
+        self.assertIn("Altra femmina (da 12 mesi)", sql)
+        self.assertEqual(sql.count("`etichetta` = 'Bovino adulto'"), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

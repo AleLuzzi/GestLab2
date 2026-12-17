@@ -6,11 +6,11 @@ import { $, esc } from "../core/dom.js";
 const CATALOGO = [
   { codice: "V", etichetta: "Vitello (fino a 8 mesi)" },
   { codice: "Z", etichetta: "Vitellone (da 8 a 12 mesi)" },
-  { codice: "A", etichetta: "Bovino adulto" },
-  { codice: "B", etichetta: "Bovino adulto" },
-  { codice: "C", etichetta: "Bovino adulto" },
-  { codice: "D", etichetta: "Bovino adulto" },
-  { codice: "E", etichetta: "Bovino adulto" },
+  { codice: "A", etichetta: "Maschio non castrato (12-24 mesi)" },
+  { codice: "B", etichetta: "Maschio non castrato (da 24 mesi)" },
+  { codice: "C", etichetta: "Maschio castrato (da 12 mesi)" },
+  { codice: "D", etichetta: "Femmina che ha già figliato" },
+  { codice: "E", etichetta: "Altra femmina (da 12 mesi)" },
 ];
 
 let elenco = [];
