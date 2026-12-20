@@ -2,6 +2,7 @@ import { api, apiGetBlob } from "../api/client.js";
 import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
 import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-3";
+import { collegaTastieraTesto } from "../core/tastiera-testo.js?v=20261220-2";
 import { aggiornaLanciData, collegaModaleData } from "../core/data-modale.js?v=20261220-1";
 
 let articoli = [];
@@ -1746,6 +1747,14 @@ function configuraFormLavorazione() {
 
 export function initTracciabilita() {
   collegaTastieraQuantita($("trace-work-target-quantity"), { unita: "kg" });
+  collegaTastieraTesto($("trace-search"), {
+    titolo: "Filtra lotti",
+    segnaposto: "Codice, lotto, articolo",
+    chiaveRecenti: "gestlab-filtro-lotti-recenti",
+    applicaSubito: true,
+    soloBanco: true,
+    spazio: true,
+  });
   collegaModaleData($("trace-date-from"), {
     titolo: "Data dal",
     profilo: "passato",

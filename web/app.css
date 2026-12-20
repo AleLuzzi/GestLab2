@@ -816,6 +816,12 @@ input[type="number"] {
   min-width: min(280px, 100%);
   margin: 0;
 }
+body[data-modalita="banco"] #trace-search {
+  min-height: 70px;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .trace-search-field span,
 .trace-date-field span,
 .trace-checkbox {
