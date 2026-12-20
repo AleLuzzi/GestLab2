@@ -112,12 +112,14 @@ function leggiUnitaIntere(input, modo) {
   return unitaIntereDaValore(grezzo, modo);
 }
 
-function testoValoreQuantitaCampo(unitaIntere, modo) {
+function testoValoreQuantitaCampo(unitaIntere, modo, input) {
   if (modo === "pz") return String(unitaIntere);
+  const valore = (Number(unitaIntere) || 0) / 1000;
+  if (input?.type === "number") return valore.toFixed(3);
   return new Intl.NumberFormat("it-IT", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
-  }).format((Number(unitaIntere) || 0) / 1000);
+  }).format(valore);
 }
 
 function testoQuantita(unitaIntere, modo, suffisso) {
@@ -160,7 +162,7 @@ function scriviCampo() {
   } else if (modo === "pz") {
     input.value = String(unitaIntere);
   } else {
-    input.value = testoValoreQuantitaCampo(unitaIntere, modo);
+    input.value = testoValoreQuantitaCampo(unitaIntere, modo, input);
   }
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));

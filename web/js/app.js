@@ -1,21 +1,21 @@
 import { initAuth } from "./core/auth.js?v=20261220-1";
-import { initNavigation } from "./core/navigation.js?v=20261220-4";
+import { initNavigation } from "./core/navigation.js?v=20261220-7";
 import { initScanner } from "./core/scanner.js?v=20261121-5";
-import { initTastieraVirtuale } from "./core/tastiera.js?v=20261215-2";
+import { initTastieraVirtuale } from "./core/tastiera.js?v=20261220-6";
 import { initModaleData } from "./core/data-modale.js?v=20261220-1";
 import { initPreferenzaTastiera } from "./core/qwerty.js?v=20261207-2";
 import { initAdmin } from "./features/admin.js?v=20261121-1";
 import { initAnagrafiche } from "./features/anagrafiche.js?v=20261217-4";
 import { initDashboard } from "./features/dashboard.js?v=20261129-6";
 import { initCategorieCarcassa } from "./features/categorie-carcassa.js?v=20261217-5";
-import { initIngressoMerce } from "./features/ingresso-merce.js?v=20261220-2";
+import { initIngressoMerce } from "./features/ingresso-merce.js?v=20261220-6";
 import { initPaesi } from "./features/paesi.js?v=20261217-4";
 import { initMenu } from "./features/menu.js?v=20261114-3";
-import { initPrinting } from "./features/printing.js?v=20261206-2";
+import { initPrinting } from "./features/printing.js?v=20261220-6";
 import { initProgressivi } from "./features/progressivi.js";
-import { initTracciabilita } from "./features/tracciabilita.js?v=20261220-4";
+import { initTracciabilita } from "./features/tracciabilita.js?v=20261220-7";
 import { initReport } from "./features/report.js?v=20261128-2";
-import { initVendite } from "./features/vendite.js?v=20261206-2";
+import { initVendite } from "./features/vendite.js?v=20261220-6";
 
 const TEMA_KEY = "gestlab-tema";
 

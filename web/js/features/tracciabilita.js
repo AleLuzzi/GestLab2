@@ -1,9 +1,13 @@
 import { api, apiGetBlob } from "../api/client.js";
 import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
-import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-3";
+import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261220-6";
 import { collegaTastieraTesto } from "../core/tastiera-testo.js?v=20261220-2";
 import { aggiornaLanciData, collegaModaleData } from "../core/data-modale.js?v=20261220-1";
+import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";
+
+const RICETTA_MANUALE_ID = "manuale";
+let contatoreDataOutput = 0;
 
 let articoli = [];
 let lotti = [];
@@ -235,6 +239,53 @@ function aggiornaSelettoriRighe() {
   aggiornaOperatoreLogin();
 }
 
+function modalitaBanco() {
+  return document.body.dataset.modalita === "banco";
+}
+
+function aggiornaLancioRicetta() {
+  const pulsante = $("trace-work-recipe-apri");
+  if (!pulsante) return;
+  const select = $("trace-work-recipe");
+  const testo = select.selectedOptions[0]?.textContent?.trim() || "Lavorazione manuale";
+  pulsante.textContent = testo;
+  pulsante.dataset.vuoto = String(!select.value);
+  const banco = modalitaBanco();
+  select.tabIndex = banco ? -1 : 0;
+  if (banco) select.setAttribute("aria-hidden", "true");
+  else select.removeAttribute("aria-hidden");
+}
+
+function aggiornaControlliRicetta() {
+  const haRicetta = Boolean($("trace-work-recipe").value);
+  $("trace-work-target-quantity-label").hidden = !haRicetta;
+  $("btn-trace-apply-recipe").hidden = !haRicetta;
+  $("trace-recipe-controls").classList.toggle("con-ricetta", haRicetta);
+  aggiornaLancioRicetta();
+}
+
+async function scegliRicettaBanco() {
+  if (!modalitaBanco()) return;
+  const scelta = await apriSceltaModale({
+    titolo: "Ricetta",
+    frequenzaChiave: "ricette-lavorazione",
+    elementi: [
+      { id: RICETTA_MANUALE_ID, etichetta: "Lavorazione manuale" },
+      ...ricette
+        .filter((ricetta) => ricetta.attiva)
+        .map((ricetta) => ({
+          id: String(ricetta.id),
+          etichetta: ricetta.nome,
+        })),
+    ],
+  });
+  if (!scelta.confermata || !scelta.id) return;
+  const select = $("trace-work-recipe");
+  select.value = scelta.id === RICETTA_MANUALE_ID ? "" : scelta.id;
+  select.dispatchEvent(new Event("change"));
+  aggiornaLancioRicetta();
+}
+
 function riempiSelectRicette() {
   const select = $("trace-work-recipe");
   const selected = select.value;
@@ -243,6 +294,7 @@ function riempiSelectRicette() {
     .filter((ricetta) => ricetta.attiva)
     .forEach((ricetta) => select.appendChild(creaOpzione(ricetta.id, ricetta.nome)));
   select.value = selected;
+  aggiornaControlliRicetta();
 }
 
 function renderRicette() {
@@ -514,6 +566,58 @@ function unitaProdottoRicetta() {
   return articolo?.unita_misura || "kg";
 }
 
+function aggiornaPulsantiTipoData(row) {
+  const select = row?.querySelector('[data-field="tipo_data"]');
+  if (!select) return;
+  row.querySelectorAll("[data-tipo-data]").forEach((tasto) => {
+    tasto.setAttribute("aria-pressed", String(tasto.dataset.tipoData === select.value));
+  });
+}
+
+function creaPulsantiTipoData(select) {
+  const gruppo = document.createElement("div");
+  gruppo.className = "ingresso-segmenti trace-tipo-data";
+  gruppo.setAttribute("role", "radiogroup");
+  gruppo.setAttribute("aria-label", "Tipo di data");
+  [
+    { value: "", label: "Nessuna data" },
+    { value: "scadenza", label: "Scadenza" },
+    { value: "tmc", label: "TMC" },
+  ].forEach((voce) => {
+    const tasto = document.createElement("button");
+    tasto.type = "button";
+    tasto.className = "ingresso-chip ingresso-segmento";
+    tasto.dataset.tipoData = voce.value;
+    tasto.textContent = voce.label;
+    tasto.setAttribute("aria-pressed", String(voce.value === select.value));
+    gruppo.appendChild(tasto);
+  });
+  return gruppo;
+}
+
+function creaLancioDataOutput(input) {
+  contatoreDataOutput += 1;
+  input.id = `trace-work-output-data-${contatoreDataOutput}`;
+  const lancio = document.createElement("button");
+  lancio.type = "button";
+  lancio.id = `${input.id}-apri`;
+  lancio.className = "scelta-lancio data-lancio";
+  lancio.dataset.vuoto = "true";
+  lancio.setAttribute("aria-haspopup", "dialog");
+  lancio.textContent = "Seleziona data";
+  return lancio;
+}
+
+function collegaDateOutput(row) {
+  row.querySelectorAll('input[data-field="data"][id]').forEach((input) => {
+    collegaModaleData(input, {
+      titolo: "Data prodotto",
+      profilo: "futuro",
+      obbligatoria: false,
+    });
+  });
+}
+
 function creaRiga(containerId, fields, selectOptions, removeLabel) {
   const row = document.createElement("div");
   row.className = "trace-line";
@@ -540,6 +644,10 @@ function creaRiga(containerId, fields, selectOptions, removeLabel) {
       }
     }
     label.appendChild(input);
+    if (field.name === "tipo_data") label.appendChild(creaPulsantiTipoData(input));
+    if (field.name === "data" && field.type === "date" && containerId === "trace-work-outputs") {
+      label.appendChild(creaLancioDataOutput(input));
+    }
     row.appendChild(label);
   });
 
@@ -556,6 +664,7 @@ function creaRiga(containerId, fields, selectOptions, removeLabel) {
   remove.addEventListener("click", () => row.remove());
   row.appendChild(remove);
   $(containerId).appendChild(row);
+  if (containerId === "trace-work-outputs") collegaDateOutput(row);
   return row;
 }
 
@@ -912,6 +1021,12 @@ function mostraPassoLavorazione(numero) {
   if (passo === 3) aggiornaRiepilogoLavorazione();
 }
 
+function quantitaDaCampo(value) {
+  const testo = String(value ?? "").trim().replace(/\s/g, "").replace(",", ".");
+  const numero = Number(testo);
+  return Number.isFinite(numero) ? numero : NaN;
+}
+
 function applicaRicettaSelezionata() {
   const ricetta = ricette.find((item) => String(item.id) === $("trace-work-recipe").value);
   if (!ricetta) return;
@@ -922,7 +1037,7 @@ function applicaRicettaSelezionata() {
     );
     return;
   }
-  const target = Number($("trace-work-target-quantity").value);
+  const target = quantitaDaCampo($("trace-work-target-quantity").value);
   if (!Number.isFinite(target) || target <= 0) {
     impostaMessaggio("trace-work-error", "Inserisci una quantità prodotto prevista maggiore di zero.");
     $("trace-work-target-quantity").focus();
@@ -1610,6 +1725,10 @@ function configuraFormLavorazione() {
     });
   });
   $("btn-trace-apply-recipe").addEventListener("click", applicaRicettaSelezionata);
+  $("trace-work-recipe-apri").addEventListener("click", () => {
+    scegliRicettaBanco();
+  });
+  aggiornaControlliRicetta();
   ["trace-work-date", "trace-work-description"].forEach((id) => {
     $(id).addEventListener("input", aggiornaRiepilogoLavorazione);
     $(id).addEventListener("change", aggiornaRiepilogoLavorazione);
@@ -1618,6 +1737,7 @@ function configuraFormLavorazione() {
     const ricetta = ricette.find((item) => String(item.id) === $("trace-work-recipe").value);
     const help = $("trace-work-recipe-help");
     impostaMessaggio("trace-work-error");
+    aggiornaControlliRicetta();
     if (!ricetta) {
       $("trace-work-target-quantity").value = "";
       $("trace-work-confirm-weights").checked = false;
@@ -1627,8 +1747,23 @@ function configuraFormLavorazione() {
     $("trace-work-target-quantity").value = Number(ricetta.resa_attesa).toFixed(3);
     applicaRicettaSelezionata();
   });
+  $("trace-work-target-quantity").addEventListener("change", () => {
+    if (!$("trace-work-recipe").value) return;
+    applicaRicettaSelezionata();
+  });
   ["trace-work-inputs", "trace-work-outputs"].forEach((containerId) => {
     $(containerId).addEventListener("click", (event) => {
+      const tipoData = event.target.closest("[data-tipo-data]");
+      if (tipoData && containerId === "trace-work-outputs") {
+        const row = tipoData.closest(".trace-line");
+        const select = row?.querySelector('[data-field="tipo_data"]');
+        if (select) {
+          select.value = tipoData.dataset.tipoData;
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+          aggiornaPulsantiTipoData(row);
+        }
+        return;
+      }
       if (event.target.closest(".btn.danger")) {
         $("trace-work-confirm-weights").checked = false;
         if (containerId === "trace-work-inputs") aggiornaOutputPerCategoriaInput();
@@ -1759,6 +1894,7 @@ function configuraFormLavorazione() {
       $("trace-work-outputs").replaceChildren();
       $("trace-work-scraps").replaceChildren();
       $("trace-work-recipe-help").hidden = true;
+      aggiornaControlliRicetta();
       mostraPassoLavorazione(1);
       await loadTracciabilita();
       aggiungiRigaInput();

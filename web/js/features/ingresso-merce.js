@@ -5,7 +5,7 @@ import {
   collegaTastieraQuantita,
   modoQuantita,
   unitaIntereDaValore,
-} from "../core/tastiera.js?v=20261215-2";
+} from "../core/tastiera.js?v=20261220-6";
 import { collegaTastieraTesto } from "../core/tastiera-testo.js?v=20261220-2";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
 import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";

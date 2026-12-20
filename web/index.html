@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261220-4" />
+  <link rel="stylesheet" href="/static/app.css?v=20261220-7" />
 </head>
 <body>
   <!-- Login view -->
@@ -1171,16 +1171,17 @@
               </label>
             </div>
 
-            <div class="trace-recipe-controls">
+            <div id="trace-recipe-controls" class="trace-recipe-controls">
               <label>Ricetta
                 <select id="trace-work-recipe">
                   <option value="">Lavorazione manuale</option>
                 </select>
+                <button type="button" id="trace-work-recipe-apri" class="scelta-lancio ricetta-lancio" data-vuoto="false" aria-haspopup="dialog">Lavorazione manuale</button>
               </label>
-              <label>Quantità prodotto prevista (kg)
+              <label id="trace-work-target-quantity-label" hidden>Quantità prodotto prevista (kg)
                 <input id="trace-work-target-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" />
               </label>
-              <button id="btn-trace-apply-recipe" class="btn ghost" type="button">Precompila input FEFO</button>
+              <button id="btn-trace-apply-recipe" class="btn ghost" type="button" hidden>Precompila input FEFO</button>
             </div>
             <p id="trace-work-recipe-help" class="trace-help" hidden></p>
 
@@ -1515,6 +1516,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261220-4"></script>
+<script type="module" src="/static/js/app.js?v=20261220-7"></script>
 </body>
 </html>

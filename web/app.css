@@ -971,13 +971,18 @@ body[data-modalita="banco"] #trace-search {
 }
 .trace-recipe-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.6fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: 12px;
   margin: 18px 0 8px;
 }
+.trace-recipe-controls.con-ricetta {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.6fr) auto;
+}
 .trace-recipe-controls label { margin: 0; }
 .trace-recipe-controls .btn { min-height: 41px; margin-bottom: 0; }
+.trace-recipe-controls [hidden] { display: none; }
+.ricetta-lancio { display: none; }
 .trace-recipe-form { max-width: none; }
 .trace-recipe-form[hidden] { display: none; }
 .trace-recipe-ingredients { margin-top: 20px; }
@@ -2229,6 +2234,57 @@ body[data-modalita="banco"] .data-lancio {
   display: block;
   min-height: 70px;
   font-size: 22px;
+}
+body[data-modalita="banco"] #trace-work-recipe {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+body[data-modalita="banco"] .ricetta-lancio {
+  display: block;
+  min-height: 70px;
+  font-size: 22px;
+}
+body[data-modalita="banco"] .trace-recipe-controls .btn {
+  min-height: 70px;
+  font-size: 20px;
+}
+body[data-modalita="banco"] #trace-work-target-quantity {
+  min-height: 70px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.trace-tipo-data { display: none; }
+body[data-modalita="banco"] .trace-line select[data-field="tipo_data"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+body[data-modalita="banco"] .trace-tipo-data {
+  display: flex;
+  margin-top: 6px;
+}
+body[data-modalita="banco"] .trace-tipo-data .ingresso-chip {
+  min-height: 70px;
+  font-size: 20px;
+}
+.trace-line .data-lancio {
+  width: 100%;
+  margin-top: 6px;
 }
 .ingresso-header-fields .data-lancio,
 .ingresso-inline > .data-lancio,

@@ -1,7 +1,7 @@
 import { api, apiBlob } from "../api/client.js";
 import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
-import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-3";
+import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261220-6";
 
 let labelDataRequest = 0;
 
