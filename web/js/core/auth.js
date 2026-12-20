@@ -42,6 +42,7 @@ function showLogin() {
   delete document.body.dataset.role;
   delete document.body.dataset.modalita;
   delete document.body.dataset.dipendenteId;
+  delete document.body.dataset.nomeOperatore;
   $("view-login").style.display = "flex";
   $("view-operatori").style.display = "none";
   $("view-app").style.display = "none";
@@ -57,6 +58,8 @@ function showApp(user, showLanding) {
   document.body.dataset.modalita = banco ? "banco" : "ufficio";
   if (user.dipendente_id) document.body.dataset.dipendenteId = String(user.dipendente_id);
   else delete document.body.dataset.dipendenteId;
+  if (user.nome_operatore) document.body.dataset.nomeOperatore = user.nome_operatore;
+  else delete document.body.dataset.nomeOperatore;
   $("user-email").textContent = banco ? (user.nome_operatore || "") : (user.email || "");
   $("user-role").textContent = user.role || "";
   $("btn-logout").hidden = banco;
@@ -90,6 +93,7 @@ async function cambiaOperatore() {
   setTokens(data.access_token, data.refresh_token, { terminale: true });
   delete document.body.dataset.role;
   delete document.body.dataset.dipendenteId;
+  delete document.body.dataset.nomeOperatore;
   await mostraOperatori();
 }
 

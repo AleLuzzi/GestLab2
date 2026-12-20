@@ -199,23 +199,40 @@ function lottiFefoPerArticolo(articoloId = null) {
     });
 }
 
-function riempiSelectDipendenti(select) {
-  const selected = select.value;
-  select.replaceChildren(creaOpzione("", "Seleziona operatore"));
-  dipendenti.forEach((dipendente) => {
-    const nome = [dipendente.nome, dipendente.cognome].filter(Boolean).join(" ");
-    select.appendChild(creaOpzione(dipendente.id, nome));
-  });
-  const candidato = selected || document.body.dataset.dipendenteId || "";
-  select.value = [...select.options].some((opzione) => opzione.value === candidato)
-    ? candidato
-    : "";
+function nomeDipendente(dipendente) {
+  return [dipendente?.nome, dipendente?.cognome].filter(Boolean).join(" ");
+}
+
+function operatoreLogin() {
+  const idSessione = document.body.dataset.dipendenteId || "";
+  if (idSessione) {
+    const dipendente = dipendenti.find((item) => String(item.id) === idSessione);
+    return {
+      id: idSessione,
+      nome: nomeDipendente(dipendente) || document.body.dataset.nomeOperatore || $("user-email").textContent.trim(),
+    };
+  }
+  const email = ($("user-email").textContent || "").trim().toLocaleLowerCase("it");
+  const dipendente = email
+    ? dipendenti.find((item) => String(item.email || "").trim().toLocaleLowerCase("it") === email)
+    : null;
+  if (dipendente) {
+    return { id: String(dipendente.id), nome: nomeDipendente(dipendente) };
+  }
+  return { id: "", nome: $("user-email").textContent.trim() };
+}
+
+function aggiornaOperatoreLogin() {
+  const campo = $("trace-work-operator");
+  const operatore = operatoreLogin();
+  campo.dataset.operatoreId = operatore.id;
+  campo.value = operatore.nome;
 }
 
 function aggiornaSelettoriRighe() {
   document.querySelectorAll('.trace-line select[data-field="lotto_id"]').forEach(riempiSelectLotti);
   aggiornaOutputPerCategoriaInput();
-  riempiSelectDipendenti($("trace-work-operator"));
+  aggiornaOperatoreLogin();
 }
 
 function riempiSelectRicette() {
@@ -816,7 +833,7 @@ function aggiornaRiepilogoLavorazione() {
   $("trace-summary-date").textContent = data
     ? new Date(`${data}T00:00:00`).toLocaleDateString("it-IT")
     : "—";
-  $("trace-summary-operator").textContent = testoOpzioneSelezionata($("trace-work-operator")) || "—";
+  $("trace-summary-operator").textContent = $("trace-work-operator").value.trim() || "—";
   $("trace-summary-description").textContent = $("trace-work-description").value.trim() || "—";
   $("trace-summary-recipe").textContent = testoOpzioneSelezionata($("trace-work-recipe")) || "Lavorazione manuale";
 
@@ -1576,6 +1593,7 @@ function attivaTab(nome) {
 function configuraFormLavorazione() {
   $("trace-work-date").value = dataLocaleISO();
   aggiornaLanciData();
+  aggiornaOperatoreLogin();
   aggiungiRigaInput();
   aggiungiRigaOutput();
   document.querySelector('[data-trace-section="lavorazione"]').addEventListener("click", (event) => {
@@ -1592,7 +1610,7 @@ function configuraFormLavorazione() {
     });
   });
   $("btn-trace-apply-recipe").addEventListener("click", applicaRicettaSelezionata);
-  ["trace-work-date", "trace-work-operator", "trace-work-description"].forEach((id) => {
+  ["trace-work-date", "trace-work-description"].forEach((id) => {
     $(id).addEventListener("input", aggiornaRiepilogoLavorazione);
     $(id).addEventListener("change", aggiornaRiepilogoLavorazione);
   });
@@ -1685,6 +1703,13 @@ function configuraFormLavorazione() {
       impostaMessaggio("trace-work-error", "La lavorazione richiede almeno un lotto in ingresso e un prodotto in uscita.");
       return;
     }
+    aggiornaOperatoreLogin();
+    const operatoreId = Number($("trace-work-operator").dataset.operatoreId);
+    if (!Number.isInteger(operatoreId) || operatoreId <= 0) {
+      mostraPassoLavorazione(1);
+      impostaMessaggio("trace-work-error", "Operatore non identificato. Accedi di nuovo.");
+      return;
+    }
     const { input: consumi, output: prodotti, scarti: rifili } = datiBilancioLavorazione();
     const bilancio = messaggioBilancioMassa(consumi, prodotti, rifili);
     if (bilancio) {
@@ -1717,7 +1742,7 @@ function configuraFormLavorazione() {
         body: JSON.stringify({
           data: $("trace-work-date").value,
           descrizione: $("trace-work-description").value.trim(),
-          operatore_id: Number($("trace-work-operator").value),
+          operatore_id: operatoreId,
           ricetta_id: ricetta?.id ?? null,
           input,
           output,
@@ -1729,6 +1754,7 @@ function configuraFormLavorazione() {
       form.reset();
       $("trace-work-date").value = dataLocaleISO();
       aggiornaLanciData();
+      aggiornaOperatoreLogin();
       $("trace-work-inputs").replaceChildren();
       $("trace-work-outputs").replaceChildren();
       $("trace-work-scraps").replaceChildren();
@@ -1753,6 +1779,12 @@ export function initTracciabilita() {
     chiaveRecenti: "gestlab-filtro-lotti-recenti",
     applicaSubito: true,
     soloBanco: true,
+    spazio: true,
+  });
+  collegaTastieraTesto($("trace-work-description"), {
+    titolo: "Descrizione lavorazione",
+    segnaposto: "Descrizione",
+    chiaveRecenti: "gestlab-descrizioni-lavorazione-recenti",
     spazio: true,
   });
   collegaModaleData($("trace-date-from"), {

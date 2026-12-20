@@ -1181,7 +1181,13 @@ body[data-modalita="banco"] #trace-search {
 .tastiera-zeri { min-height: 56px; font-size: 22px; }
 .tastiera-comandi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .tastiera-comandi .btn { width: 100%; min-height: 56px; font-size: 18px; }
-input[data-tastiera-quantita="collegato"] { cursor: pointer; }
+input[data-tastiera-quantita="collegato"],
+input[data-tastiera-testo="collegato"] { cursor: pointer; }
+#trace-work-operator[readonly] {
+  cursor: default;
+  font-weight: 700;
+  color: var(--text);
+}
 input[data-tastiera-quantita="collegato"]::-webkit-outer-spin-button,
 input[data-tastiera-quantita="collegato"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
