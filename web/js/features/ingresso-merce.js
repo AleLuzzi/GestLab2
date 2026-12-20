@@ -9,6 +9,7 @@ import {
 } from "../core/tastiera.js?v=20261215-2";
 import { testoConfermaTaglio } from "../catalogo-disegno/profilo-interazione.js";
 import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";
+import { aggiornaLanciData, collegaModaleData } from "../core/data-modale.js?v=20261220-1";
 import {
   categoriaUsaProfiloDisegno,
   quartoBovinoPerCodice,
@@ -615,6 +616,7 @@ function aggiornaControlliData() {
     chip.disabled = !attiva;
   });
   aggiornaChipDate();
+  aggiornaLanciData();
 }
 
 function aggiornaChipTemperatura() {
@@ -631,6 +633,7 @@ function applicaDataRapida(id, quando) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
   aggiornaChipDate();
+  aggiornaLanciData();
 }
 
 function applicaTipoData(valore) {
@@ -1349,6 +1352,7 @@ function azzeraIngresso() {
   $("ingress-fornitore").value = "";
   aggiornaEtichettaFornitore();
   $("ingress-data").value = dataLocaleISO();
+  aggiornaLanciData();
   $("ingress-ddt").value = "";
   azzeraCampiArticoloIngresso();
   righeIngresso = [];
@@ -1369,6 +1373,7 @@ export function openIngressoMerce() {
   document.querySelectorAll(".nav-item").forEach((button) =>
     button.classList.toggle("active", button.dataset.view === "ingresso-merce"));
   if (!$("ingress-data").value) $("ingress-data").value = dataLocaleISO();
+  aggiornaLanciData();
   aggiornaRiepilogo();
   const primaVolta = !datiCaricati && !caricamentoDati;
   const pronto = caricaDatiIngresso();
@@ -1687,6 +1692,22 @@ export function initIngressoMerce() {
   inputQuantitaIngresso.type = "text";
   inputQuantitaIngresso.setAttribute("inputmode", "none");
   collegaTastieraQuantita(inputQuantitaIngresso, { unita: unitaQuantitaIngresso });
+  collegaModaleData($("ingress-data"), {
+    titolo: "Data documento",
+    profilo: "passato",
+    obbligatoria: true,
+  });
+  collegaModaleData($("ingress-data-lotto"), {
+    titolo: "Data fornitore",
+    profilo: "futuro",
+    obbligatoria: false,
+  });
+  collegaModaleData($("ingress-data-macellazione"), {
+    titolo: "Data di macellazione",
+    profilo: "passato",
+    obbligatoria: true,
+    massimo: () => $("ingress-data")?.value || "",
+  });
   const mostraDisegno = $("config-ingresso-mostra-disegno");
   mostraDisegno.checked = localStorage.getItem(MOSTRA_DISEGNO_INGRESSO_KEY) !== "false";
   mostraDisegno.addEventListener("change", () => {
@@ -1859,6 +1880,7 @@ export function initIngressoMerce() {
     }
   });
   $("ingress-data").value = dataLocaleISO();
+  aggiornaLanciData();
   $("ingress-fornitore").disabled = true;
   [
     "ingress-categoria-bovina",

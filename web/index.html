@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/app.css?v=20261217-4" />
+  <link rel="stylesheet" href="/static/app.css?v=20261220-2" />
 </head>
 <body>
   <!-- Login view -->
@@ -209,6 +209,7 @@
             <div class="ingresso-header-fields">
               <label>Data
                 <input type="date" id="ingress-data" />
+                <button type="button" id="ingress-data-apri" class="scelta-lancio data-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona data</button>
               </label>
               <label for="ingress-fornitore-apri">Fornitore
                 <button type="button" id="ingress-fornitore-apri" class="scelta-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona fornitore</button>
@@ -288,6 +289,7 @@
                       <label for="ingress-data-lotto">Data fornitore</label>
                       <div class="ingresso-inline">
                         <input type="date" id="ingress-data-lotto" disabled />
+                        <button type="button" id="ingress-data-lotto-apri" class="scelta-lancio data-lancio" data-vuoto="true" aria-haspopup="dialog" disabled>Seleziona data</button>
                         <div class="ingresso-chip-riga" role="group" aria-label="Data del fornitore rapida">
                           <button type="button" class="ingresso-chip" data-data-rapida="oggi" data-target="ingress-data-lotto" disabled>Oggi</button>
                           <button type="button" class="ingresso-chip" data-data-rapida="ieri" data-target="ingress-data-lotto" disabled>Ieri</button>
@@ -388,6 +390,7 @@
                           <label for="ingress-data-macellazione">Data di macellazione</label>
                           <div class="ingresso-inline">
                             <input type="date" id="ingress-data-macellazione" />
+                            <button type="button" id="ingress-data-macellazione-apri" class="scelta-lancio data-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona data</button>
                             <div class="ingresso-chip-riga" role="group" aria-label="Data di macellazione rapida">
                               <button type="button" class="ingresso-chip" data-data-rapida="oggi" data-target="ingress-data-macellazione">Oggi</button>
                               <button type="button" class="ingresso-chip" data-data-rapida="ieri" data-target="ingress-data-macellazione">Ieri</button>
@@ -1124,10 +1127,12 @@
             <label class="trace-date-field">
               <span>Data dal</span>
               <input id="trace-date-from" type="date" />
+              <button type="button" id="trace-date-from-apri" class="scelta-lancio data-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona data</button>
             </label>
             <label class="trace-date-field">
               <span>Data al</span>
               <input id="trace-date-to" type="date" />
+              <button type="button" id="trace-date-to-apri" class="scelta-lancio data-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona data</button>
             </label>
             <label class="trace-checkbox">
               <input id="trace-only-available" type="checkbox" checked /> Solo disponibili
@@ -1156,6 +1161,7 @@
             <div class="row split-row trace-work-meta-row">
               <label>Data
                 <input id="trace-work-date" type="date" required />
+                <button type="button" id="trace-work-date-apri" class="scelta-lancio data-lancio" data-vuoto="true" aria-haspopup="dialog">Seleziona data</button>
               </label>
               <label>Operatore
                 <select id="trace-work-operator" required>
@@ -1511,6 +1517,6 @@
     </main>
   </div>
 
-<script type="module" src="/static/js/app.js?v=20261217-6"></script>
+<script type="module" src="/static/js/app.js?v=20261220-1"></script>
 </body>
 </html>

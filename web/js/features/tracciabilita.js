@@ -2,6 +2,7 @@ import { api, apiGetBlob } from "../api/client.js";
 import { classeStatoOperativo, creaBadgeAllergeni } from "../core/badge.js";
 import { $, esc } from "../core/dom.js";
 import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261206-3";
+import { aggiornaLanciData, collegaModaleData } from "../core/data-modale.js?v=20261220-1";
 
 let articoli = [];
 let lotti = [];
@@ -1573,6 +1574,7 @@ function attivaTab(nome) {
 
 function configuraFormLavorazione() {
   $("trace-work-date").value = dataLocaleISO();
+  aggiornaLanciData();
   aggiungiRigaInput();
   aggiungiRigaOutput();
   document.querySelector('[data-trace-section="lavorazione"]').addEventListener("click", (event) => {
@@ -1725,6 +1727,7 @@ function configuraFormLavorazione() {
       impostaMessaggio("trace-work-error", `Lavorazione registrata. Lotti prodotti: ${codici}`, true);
       form.reset();
       $("trace-work-date").value = dataLocaleISO();
+      aggiornaLanciData();
       $("trace-work-inputs").replaceChildren();
       $("trace-work-outputs").replaceChildren();
       $("trace-work-scraps").replaceChildren();
@@ -1743,6 +1746,23 @@ function configuraFormLavorazione() {
 
 export function initTracciabilita() {
   collegaTastieraQuantita($("trace-work-target-quantity"), { unita: "kg" });
+  collegaModaleData($("trace-date-from"), {
+    titolo: "Data dal",
+    profilo: "passato",
+    obbligatoria: false,
+    segnaposto: "Qualsiasi data",
+  });
+  collegaModaleData($("trace-date-to"), {
+    titolo: "Data al",
+    profilo: "passato",
+    obbligatoria: false,
+    segnaposto: "Qualsiasi data",
+  });
+  collegaModaleData($("trace-work-date"), {
+    titolo: "Data lavorazione",
+    profilo: "passato",
+    obbligatoria: true,
+  });
   collegaTastieraQuantita($("trace-recipe-yield"), { unita: unitaProdottoRicetta });
   collegaTastieraQuantita($("trace-recipe-scrap"), { unita: unitaProdottoRicetta });
   document.querySelectorAll("[data-trace-tab]").forEach((button) => {

@@ -251,6 +251,76 @@ if (vociDaMostrare(tanti, {}, { lettera: "R", pagina: 9 }).pagina !== 2) process
             risultato.stderr or risultato.stdout,
         )
 
+    def test_modale_data_banco_e_calendario_ufficio(self):
+        pagina = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+        app = (ROOT / "web" / "js" / "app.js").read_text(encoding="utf-8")
+        ingresso = (ROOT / "web" / "js" / "features" / "ingresso-merce.js").read_text(encoding="utf-8")
+        tracciabilita = (ROOT / "web" / "js" / "features" / "tracciabilita.js").read_text(encoding="utf-8")
+        modulo_testo = (ROOT / "web" / "js" / "core" / "data-modale.js").read_text(encoding="utf-8")
+
+        for campo in (
+            "ingress-data-apri",
+            "ingress-data-lotto-apri",
+            "ingress-data-macellazione-apri",
+            "trace-date-from-apri",
+            "trace-date-to-apri",
+            "trace-work-date-apri",
+        ):
+            self.assertIn(f'id="{campo}"', pagina, campo)
+        self.assertIn('id="sales-date"', pagina)
+        self.assertNotIn('id="sales-date-apri"', pagina)
+        self.assertIn("initModaleData", app)
+        self.assertIn('document.body.dataset.modalita === "banco"', modulo_testo)
+        self.assertIn('body[data-modalita="banco"] .data-lancio', css)
+        self.assertIn("collegaModaleData($(\"ingress-data\")", ingresso)
+        self.assertIn("collegaModaleData($(\"trace-work-date\")", tracciabilita)
+        self.assertIn("ANNULLA", modulo_testo)
+        self.assertIn("+30 giorni", modulo_testo)
+
+        nodo = shutil.which("node")
+        if nodo is None:
+            self.skipTest("Node non disponibile per la modale data")
+        modulo = (ROOT / "web" / "js" / "core" / "data-modale.js").as_uri()
+        script = """
+import {
+  adattaGiorno,
+  avanzaParte,
+  formattaDataBreve,
+  formattaDataItaliana,
+  giorniNelMese,
+  isoConOffset,
+} from "MODULO";
+
+if (giorniNelMese(2024, 2) !== 29) process.exit(1);
+if (giorniNelMese(2025, 2) !== 28) process.exit(2);
+if (adattaGiorno(2025, 2, 31) !== 28) process.exit(3);
+
+const febbraio = avanzaParte({ anno: 2026, mese: 1, giorno: 31 }, "mese", 1);
+if (febbraio.mese !== 2 || febbraio.giorno !== 28) process.exit(4);
+
+const gennaio = avanzaParte({ anno: 2026, mese: 12, giorno: 15 }, "mese", 1);
+if (gennaio.anno !== 2027 || gennaio.mese !== 1) process.exit(5);
+
+if (isoConOffset(30, "2026-12-20") !== "2027-01-19") process.exit(6);
+if (formattaDataBreve("2026-12-20") !== "20/12/2026") process.exit(7);
+
+const testo = formattaDataItaliana("2026-12-20");
+if (!testo.includes("20") || !testo.toLocaleLowerCase("it-IT").includes("dicembre") || !testo.includes("2026")) process.exit(8);
+""".replace("MODULO", modulo)
+        risultato = subprocess.run(
+            [nodo, "--input-type=module", "-e", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            risultato.returncode,
+            0,
+            risultato.stderr or risultato.stdout,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
