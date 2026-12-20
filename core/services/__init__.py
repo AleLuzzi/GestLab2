@@ -14,7 +14,6 @@ from . import (
     progressivi,
     reparti,
     soggetti,
-    tagli,
     vendite,
 )
 
@@ -24,9 +23,7 @@ __all__ = [
     "reparti",
     "fornitori",
     "soggetti",
-    "tagli",
     "lotti",
-    "menu",
     "vendite",
     "printing",
     "barcode",

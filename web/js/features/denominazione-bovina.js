@@ -1,17 +1,5 @@
 /** Anteprima lato banco. Il server ricalcola gli stessi testi al salvataggio. */
 
-const OPZIONI = {
-  Vitello: [{ value: "V", label: "V — Vitello (fino a 8 mesi)" }],
-  Bovino: [
-    { value: "Z", label: "Z — Vitellone (da 8 a 12 mesi)" },
-    { value: "A", label: "A — Maschio non castrato (12-24 mesi)" },
-    { value: "B", label: "B — Maschio non castrato (da 24 mesi)" },
-    { value: "C", label: "C — Maschio castrato (da 12 mesi)" },
-    { value: "D", label: "D — Femmina che ha già figliato" },
-    { value: "E", label: "E — Altra femmina (da 12 mesi)" },
-  ],
-};
-
 const FRASI = {
   V: ["Vitello", "Età alla macellazione: fino a 8 mesi"],
   Z: ["Vitellone", "Età alla macellazione: da 8 a 12 mesi"],
@@ -64,10 +52,6 @@ function testoAllevamento(valore) {
 
 export function denominazioneDaCategoria(categoria) {
   return (FRASI[categoria] || [""])[0];
-}
-
-export function opzioniCategoriaBovina(categoria) {
-  return OPZIONI[categoria] || [];
 }
 
 export function anteprimaBovina({

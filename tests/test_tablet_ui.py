@@ -29,7 +29,7 @@ class TabletUiTests(unittest.TestCase):
         self.assertIn("margin-left: 0", compatto)
         self.assertIn("position: sticky", compatto)
         navigazione = (ROOT / "web" / "js" / "core" / "navigation.js").read_text(encoding="utf-8")
-        for modulo in ("dashboard.js?v=20261129-6", "ingresso-merce.js?v=20261206-3", "vendite.js?v=20261206-2"):
+        for modulo in ("dashboard.js?v=20261129-6", "ingresso-merce.js?v=20261220-7", "vendite.js?v=20261206-2"):
             self.assertIn(modulo, app)
             self.assertIn(modulo, navigazione)
         self.assertIn("initTastieraVirtuale", app)

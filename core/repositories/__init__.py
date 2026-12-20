@@ -12,7 +12,6 @@ __all__ = [
     "fornitori",
     "soggetti",
     "dipendenti",
-    "tagli",
     "progressivi",
 ]
 
