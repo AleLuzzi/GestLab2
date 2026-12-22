@@ -995,6 +995,39 @@ body[data-modalita="banco"] #trace-search {
   grid-column: 2; grid-row: 1 / span 2; min-height: 48px; padding: 8px 12px;
 }
 .trace-line-scrap .btn.danger { grid-row: 1 / span 3; }
+.trace-line-output {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 10px;
+}
+.trace-output-riga {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.trace-line-output .trace-campo { min-width: 0; margin: 0; }
+.trace-output-principale .trace-campo-articolo_id { flex: 1 1 auto; }
+.trace-output-principale .trace-campo-quantita { flex: 0 0 148px; }
+.trace-output-principale .btn.danger {
+  flex: 0 0 auto;
+  grid-column: auto;
+  grid-row: auto;
+  align-self: flex-end;
+  min-width: 112px;
+  margin: 0;
+}
+.trace-output-dettagli .trace-campo-tipo_data { flex: 1.5 1 280px; }
+.trace-output-dettagli .trace-campo-data { flex: 0.8 1 150px; }
+.trace-output-dettagli .trace-campo-origine { flex: 1 1 180px; }
+.trace-line-output .articolo-lancio,
+.trace-line-output .data-lancio,
+.trace-line-output .trace-tipo-data { margin-top: 4px; }
+.trace-line-output .trace-tipo-data { gap: 10px; }
+.trace-line-output input,
+.trace-line-output select { margin-top: 4px; }
 
 @media (max-width: 900px) {
   .sales-selection-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2179,6 +2212,37 @@ body[data-modalita="banco"] .trace-tipo-data {
 body[data-modalita="banco"] .trace-tipo-data .ingresso-chip {
   min-height: 70px;
   font-size: 20px;
+}
+body[data-modalita="banco"] .trace-line-output label {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+body[data-modalita="banco"] .trace-line-output input,
+body[data-modalita="banco"] .trace-line-output select {
+  min-height: 70px;
+  padding: 8px 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+body[data-modalita="banco"] #trace-work-form .trace-line-output .btn.danger {
+  min-height: 70px;
+  min-width: 120px;
+  font-size: 18px;
+  padding: 8px 16px;
+}
+body[data-modalita="banco"] .trace-line-output .articolo-lancio,
+body[data-modalita="banco"] .trace-line-output .data-lancio {
+  min-height: 70px;
+  margin-top: 4px;
+}
+body[data-modalita="banco"] .trace-line-output .trace-tipo-data {
+  margin-top: 4px;
+}
+body[data-modalita="banco"] .trace-line-output .trace-tipo-data .ingresso-chip {
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 18px;
 }
 .trace-line .data-lancio {
   width: 100%;

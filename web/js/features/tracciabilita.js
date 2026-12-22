@@ -734,9 +734,18 @@ function creaRiga(containerId, fields, selectOptions, removeLabel) {
   const row = document.createElement("div");
   row.className = "trace-line";
   if (containerId === "trace-work-scraps") row.classList.add("trace-line-scrap");
+  const outputCompatto = containerId === "trace-work-outputs";
+  const rigaPrincipale = outputCompatto ? document.createElement("div") : null;
+  const rigaDettagli = outputCompatto ? document.createElement("div") : null;
+  if (outputCompatto) {
+    row.classList.add("trace-line-output");
+    rigaPrincipale.className = "trace-output-riga trace-output-principale";
+    rigaDettagli.className = "trace-output-riga trace-output-dettagli";
+  }
 
   fields.forEach((field) => {
     const label = document.createElement("label");
+    label.className = `trace-campo trace-campo-${field.name}`;
     label.textContent = field.label;
     const input = document.createElement(field.options ? "select" : "input");
     input.dataset.field = field.name;
@@ -754,17 +763,32 @@ function creaRiga(containerId, fields, selectOptions, removeLabel) {
       if (field.name === "quantita" && input.type === "number") {
         collegaTastieraQuantita(input, { unita: () => unitaQuantitaRiga(row) });
       }
+      if (field.name === "origine" && input.type === "text") {
+        input.maxLength = 120;
+        input.autocomplete = "off";
+        collegaTastieraTesto(input, {
+          titolo: "Origine dichiarata",
+          segnaposto: "Origine non bovina",
+          chiaveRecenti: "gestlab-origini-output-recenti",
+          spazio: true,
+        });
+      }
     }
     label.appendChild(input);
     if (field.name === "lotto_id") label.appendChild(creaLancioLotto(input));
-    if (field.name === "articolo_id" && containerId === "trace-work-outputs") {
+    if (field.name === "articolo_id" && outputCompatto) {
       label.appendChild(creaLancioArticolo(input));
     }
     if (field.name === "tipo_data") label.appendChild(creaPulsantiTipoData(input));
-    if (field.name === "data" && field.type === "date" && containerId === "trace-work-outputs") {
+    if (field.name === "data" && field.type === "date" && outputCompatto) {
       label.appendChild(creaLancioDataOutput(input));
     }
-    row.appendChild(label);
+    if (outputCompatto) {
+      if (field.name === "articolo_id" || field.name === "quantita") rigaPrincipale.appendChild(label);
+      else rigaDettagli.appendChild(label);
+    } else {
+      row.appendChild(label);
+    }
   });
 
   if (selectOptions) {
@@ -778,9 +802,14 @@ function creaRiga(containerId, fields, selectOptions, removeLabel) {
   remove.textContent = "Rimuovi";
   remove.setAttribute("aria-label", removeLabel);
   remove.addEventListener("click", () => row.remove());
-  row.appendChild(remove);
+  if (outputCompatto) {
+    rigaPrincipale.appendChild(remove);
+    row.append(rigaPrincipale, rigaDettagli);
+  } else {
+    row.appendChild(remove);
+  }
   $(containerId).appendChild(row);
-  if (containerId === "trace-work-outputs") collegaDateOutput(row);
+  if (outputCompatto) collegaDateOutput(row);
   return row;
 }
 
@@ -858,10 +887,10 @@ function selezionaRicetta(ricetta, targetQuantity) {
     [
       {
         name: "articolo_id",
-        label: `Prodotto — ${ricetta.articolo_nome}`,
+        label: "Articolo prodotto",
         options: [{ value: "", label: "Seleziona articolo" }],
       },
-      { name: "quantita", label: `Quantità reale (${ricetta.unita_misura})`, value: quantitaProdotto.toFixed(3) },
+      { name: "quantita", label: `Quantità (${ricetta.unita_misura})`, value: quantitaProdotto.toFixed(3) },
       {
         name: "tipo_data",
         label: "Tipo di data",
@@ -873,7 +902,7 @@ function selezionaRicetta(ricetta, targetQuantity) {
         ],
       },
       { name: "data", label: "Data", type: "date", required: false },
-      { name: "origine", label: "Origine dichiarata (non bovina)", type: "text", required: false },
+      { name: "origine", label: "Origine (non bovina)", type: "text", required: false },
     ],
     (select) => riempiSelectArticoliOutput(select),
     "Rimuovi prodotto output",
@@ -1177,7 +1206,7 @@ function aggiungiRigaOutput() {
         label: "Articolo prodotto",
         options: [{ value: "", label: "Seleziona articolo" }],
       },
-      { name: "quantita", label: "Quantità prodotta" },
+      { name: "quantita", label: "Quantità" },
       {
         name: "tipo_data",
         label: "Tipo di data",
@@ -1189,7 +1218,7 @@ function aggiungiRigaOutput() {
         ],
       },
       { name: "data", label: "Data", type: "date", required: false },
-      { name: "origine", label: "Origine dichiarata (non bovina)", type: "text", required: false },
+      { name: "origine", label: "Origine (non bovina)", type: "text", required: false },
     ],
     (select) => riempiSelectArticoliOutput(select),
     "Rimuovi prodotto output",

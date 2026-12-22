@@ -1,5 +1,5 @@
 import { initAuth } from "./core/auth.js?v=20261220-1";
-import { initNavigation } from "./core/navigation.js?v=20261222-3";
+import { initNavigation } from "./core/navigation.js?v=20261222-4";
 import { initScanner } from "./core/scanner.js?v=20261121-5";
 import { initTastieraVirtuale } from "./core/tastiera.js?v=20261220-6";
 import { initModaleData } from "./core/data-modale.js?v=20261220-1";
@@ -14,7 +14,7 @@ import { initPaesi } from "./features/paesi.js?v=20261217-4";
 import { initMenu } from "./features/menu.js?v=20261114-3";
 import { initPrinting } from "./features/printing.js?v=20261220-6";
 import { initProgressivi } from "./features/progressivi.js";
-import { initTracciabilita } from "./features/tracciabilita.js?v=20261222-3";
+import { initTracciabilita } from "./features/tracciabilita.js?v=20261222-4";
 import { initReport } from "./features/report.js?v=20261128-2";
 import { initVendite } from "./features/vendite.js?v=20261220-6";
 
