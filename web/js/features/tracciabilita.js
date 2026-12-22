@@ -4,10 +4,13 @@ import { $, esc } from "../core/dom.js";
 import { collegaTastieraQuantita } from "../core/tastiera.js?v=20261220-6";
 import { collegaTastieraTesto } from "../core/tastiera-testo.js?v=20261220-2";
 import { aggiornaLanciData, collegaModaleData } from "../core/data-modale.js?v=20261220-1";
+import { apriModaleLotto, testoLancioArticolo, testoLancioLotto, voceDaArticolo } from "../core/lotto-modale.js?v=20261222-3";
 import { apriSceltaModale } from "../core/scelta-modale.js?v=20261207-2";
 
 const RICETTA_MANUALE_ID = "manuale";
 let contatoreDataOutput = 0;
+let contatoreLottoInput = 0;
+let contatoreArticoloOutput = 0;
 
 let articoli = [];
 let lotti = [];
@@ -149,6 +152,65 @@ function riempiSelectArticoliOutput(select) {
     select.appendChild(creaOpzione(articolo.id, etichettaArticolo(articolo, mostraCategoria)));
   });
   select.value = proposti.some((articolo) => String(articolo.id) === selected) ? selected : "";
+  aggiornaLancioArticolo(select);
+}
+
+function articoloDaSelect(select) {
+  const id = select?.value;
+  if (!id) return null;
+  return articoli.find((articolo) => String(articolo.id) === String(id)) || null;
+}
+
+function aggiornaLancioArticolo(select) {
+  if (!select?.id) return;
+  const lancio = document.getElementById(`${select.id}-apri`);
+  if (!lancio) return;
+  const articolo = articoloDaSelect(select);
+  const mostraCategoria = etichetteCategorieInput().size > 1;
+  lancio.textContent = articolo
+    ? testoLancioArticolo(articolo, mostraCategoria)
+    : (etichetteCategorieInput().size ? "Seleziona articolo della stessa categoria" : "Seleziona articolo");
+  lancio.dataset.vuoto = String(!articolo);
+  const banco = modalitaBanco();
+  select.tabIndex = banco ? -1 : 0;
+  if (banco) select.setAttribute("aria-hidden", "true");
+  else select.removeAttribute("aria-hidden");
+}
+
+function creaLancioArticolo(select) {
+  contatoreArticoloOutput += 1;
+  select.id = `trace-work-output-articolo-${contatoreArticoloOutput}`;
+  const lancio = document.createElement("button");
+  lancio.type = "button";
+  lancio.id = `${select.id}-apri`;
+  lancio.className = "scelta-lancio articolo-lancio";
+  lancio.dataset.vuoto = "true";
+  lancio.setAttribute("aria-haspopup", "dialog");
+  lancio.textContent = "Seleziona articolo";
+  lancio.addEventListener("click", () => {
+    scegliArticoloBanco(select);
+  });
+  return lancio;
+}
+
+async function scegliArticoloBanco(select) {
+  if (!modalitaBanco() || !select) return;
+  const categorie = etichetteCategorieInput();
+  const mostraCategoria = categorie.size > 1;
+  const scelta = await apriModaleLotto({
+    titolo: "Articolo prodotto",
+    aiuto: categorie.size
+      ? "Tocca un articolo della stessa categoria dei lotti in input."
+      : "Tocca un articolo per sceglierlo.",
+    vuoto: "Nessun articolo disponibile.",
+    nomeElenco: "articoli",
+    voci: articoliPropostiInOutput().map((articolo) => voceDaArticolo(articolo, mostraCategoria)),
+    selezionatoId: select.value,
+  });
+  if (!scelta.confermata || !scelta.id) return;
+  select.value = scelta.id;
+  aggiornaLancioArticolo(select);
+  select.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 function aggiornaOutputPerCategoriaInput() {
@@ -176,6 +238,56 @@ function riempiSelectLotti(select) {
   select.value = lottiFefo.some((lotto) => String(lotto.id) === selected)
     ? selected
     : String(lottiFefo[0]?.id ?? "");
+  aggiornaLancioLotto(select);
+}
+
+function lottoDaSelect(select) {
+  const id = select?.value;
+  if (!id) return null;
+  return lottiDisponibili.find((lotto) => String(lotto.id) === String(id)) || null;
+}
+
+function aggiornaLancioLotto(select) {
+  if (!select?.id) return;
+  const lancio = document.getElementById(`${select.id}-apri`);
+  if (!lancio) return;
+  const lotto = lottoDaSelect(select);
+  lancio.textContent = testoLancioLotto(lotto, dataLocaleISO());
+  lancio.dataset.vuoto = String(!lotto);
+  const banco = modalitaBanco();
+  select.tabIndex = banco ? -1 : 0;
+  if (banco) select.setAttribute("aria-hidden", "true");
+  else select.removeAttribute("aria-hidden");
+}
+
+function creaLancioLotto(select) {
+  contatoreLottoInput += 1;
+  select.id = `trace-work-input-lotto-${contatoreLottoInput}`;
+  const lancio = document.createElement("button");
+  lancio.type = "button";
+  lancio.id = `${select.id}-apri`;
+  lancio.className = "scelta-lancio lotto-lancio";
+  lancio.dataset.vuoto = "true";
+  lancio.setAttribute("aria-haspopup", "dialog");
+  lancio.textContent = "Seleziona lotto";
+  lancio.addEventListener("click", () => {
+    scegliLottoBanco(select);
+  });
+  return lancio;
+}
+
+async function scegliLottoBanco(select) {
+  if (!modalitaBanco() || !select) return;
+  const scelta = await apriModaleLotto({
+    titolo: "Lotto da consumare",
+    lotti: lottiFefoPerArticolo(),
+    selezionatoId: select.value,
+    oggi: dataLocaleISO(),
+  });
+  if (!scelta.confermata || !scelta.id) return;
+  select.value = scelta.id;
+  aggiornaLancioLotto(select);
+  select.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 function lottiFefoPerArticolo(articoloId = null) {
@@ -644,6 +756,10 @@ function creaRiga(containerId, fields, selectOptions, removeLabel) {
       }
     }
     label.appendChild(input);
+    if (field.name === "lotto_id") label.appendChild(creaLancioLotto(input));
+    if (field.name === "articolo_id" && containerId === "trace-work-outputs") {
+      label.appendChild(creaLancioArticolo(input));
+    }
     if (field.name === "tipo_data") label.appendChild(creaPulsantiTipoData(input));
     if (field.name === "data" && field.type === "date" && containerId === "trace-work-outputs") {
       label.appendChild(creaLancioDataOutput(input));
@@ -727,7 +843,9 @@ function selezionaRicetta(ricetta, targetQuantity) {
         riempiSelectLotti,
         "Rimuovi lotto input",
       );
-      row.querySelector('[data-field="lotto_id"]').value = String(lotto.id);
+      const selectLotto = row.querySelector('[data-field="lotto_id"]');
+      selectLotto.value = String(lotto.id);
+      aggiornaLancioLotto(selectLotto);
       daAllocare = Math.max(0, Math.round((daAllocare - quantita) * 1000) / 1000);
     });
     if (daAllocare > 0) {
@@ -760,7 +878,9 @@ function selezionaRicetta(ricetta, targetQuantity) {
     (select) => riempiSelectArticoliOutput(select),
     "Rimuovi prodotto output",
   );
-  outputRow.querySelector('[data-field="articolo_id"]').value = String(ricetta.articolo_id);
+  const selectArticolo = outputRow.querySelector('[data-field="articolo_id"]');
+  selectArticolo.value = String(ricetta.articolo_id);
+  aggiornaLancioArticolo(selectArticolo);
   aggiornaAiutoOutput();
 
   const aiuto = [

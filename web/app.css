@@ -2333,3 +2333,191 @@ dialog.data-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
   font-size: 24px;
 }
 .data-modale [hidden] { display: none !important; }
+
+.lotto-lancio,
+.articolo-lancio { display: none; }
+body[data-modalita="banco"] .trace-line select[data-field="lotto_id"],
+body[data-modalita="banco"] .trace-line select[data-field="articolo_id"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+body[data-modalita="banco"] .lotto-lancio,
+body[data-modalita="banco"] .articolo-lancio {
+  display: block;
+  width: 100%;
+  min-height: 70px;
+  margin-top: 6px;
+  font-size: 22px;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+dialog.lotto-scelta-modale[open] {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px 20px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+dialog.lotto-scelta-modale::backdrop { background: rgba(0, 0, 0, 0.72); }
+.lotto-scelta-testata {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 0 0 auto;
+}
+.lotto-scelta-testata h2 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 48px);
+}
+.lotto-scelta-annulla {
+  min-width: 180px;
+  min-height: 70px;
+  border: 0;
+  border-radius: 12px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.lotto-scelta-aiuto,
+.lotto-scelta-stato {
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: 20px;
+  font-weight: 600;
+}
+.lotto-scelta-stato { color: var(--text-dim); }
+.lotto-scelta-griglia {
+  flex: 1 1 auto;
+  min-height: 280px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(70px, 1fr));
+  gap: 10px;
+  overflow: hidden;
+}
+.lotto-scelta-voce {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 70px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 14px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--text);
+  text-align: left;
+  touch-action: manipulation;
+  cursor: pointer;
+  font-family: inherit;
+}
+.lotto-scelta-testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.lotto-scelta-codice {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.lotto-scelta-fefo,
+.lotto-scelta-attuale {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.lotto-scelta-fefo {
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-3));
+  color: var(--text);
+}
+.lotto-scelta-attuale {
+  background: var(--accent);
+  color: #fff;
+}
+.lotto-scelta-articolo {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.lotto-scelta-meta {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.lotto-scelta-voce[aria-pressed="true"],
+.lotto-scelta-voce:active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.lotto-scelta-voce[aria-pressed="true"] .lotto-scelta-meta,
+.lotto-scelta-voce:active .lotto-scelta-meta,
+.lotto-scelta-voce[aria-pressed="true"] .lotto-scelta-fefo,
+.lotto-scelta-voce:active .lotto-scelta-fefo {
+  color: #fff;
+  background: transparent;
+}
+.lotto-scelta-scaduto {
+  border-color: #b45309;
+}
+.lotto-scelta-vuoto {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 28px;
+  font-weight: 700;
+}
+.lotto-scelta-pagine {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  flex: 0 0 auto;
+}
+.lotto-scelta-pagina {
+  min-height: 88px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.lotto-scelta-pagina:disabled { opacity: 0.35; cursor: default; }

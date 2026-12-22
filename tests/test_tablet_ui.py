@@ -331,6 +331,88 @@ if (!testo.includes("20") || !testo.toLocaleLowerCase("it-IT").includes("dicembr
             risultato.stderr or risultato.stdout,
         )
 
+    def test_modale_lotto_banco_e_select_ufficio(self):
+        css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+        app = (ROOT / "web" / "js" / "app.js").read_text(encoding="utf-8")
+        tracciabilita = (ROOT / "web" / "js" / "features" / "tracciabilita.js").read_text(encoding="utf-8")
+        modulo_testo = (ROOT / "web" / "js" / "core" / "lotto-modale.js").read_text(encoding="utf-8")
+
+        self.assertIn("initModaleLotto", app)
+        self.assertIn("apriModaleLotto", tracciabilita)
+        self.assertIn("creaLancioLotto", tracciabilita)
+        self.assertIn("creaLancioArticolo", tracciabilita)
+        self.assertIn("voceDaArticolo", tracciabilita)
+        self.assertIn('document.body.dataset.modalita === "banco"', modulo_testo)
+        self.assertIn('body[data-modalita="banco"] .lotto-lancio', css)
+        self.assertIn('body[data-modalita="banco"] .articolo-lancio', css)
+        self.assertIn('body[data-modalita="banco"] .trace-line select[data-field="lotto_id"]', css)
+        self.assertIn('body[data-modalita="banco"] .trace-line select[data-field="articolo_id"]', css)
+        self.assertIn("dialog.lotto-scelta-modale[open]", css)
+        self.assertIn("grid-template-rows: repeat(6, minmax(70px, 1fr))", css)
+        self.assertIn("ANNULLA", modulo_testo)
+        self.assertIn("< INDIETRO", modulo_testo)
+        self.assertIn("AVANTI >", modulo_testo)
+        self.assertIn("Scadenza più vicina", modulo_testo)
+
+        nodo = shutil.which("node")
+        if nodo is None:
+            self.skipTest("Node non disponibile per la modale lotto")
+        modulo = (ROOT / "web" / "js" / "core" / "lotto-modale.js").as_uri()
+        script = """
+import {
+  formattaQuantitaLotto,
+  paginaDelLotto,
+  paginaLotti,
+  testoDataLotto,
+  testoLancioArticolo,
+  testoLancioLotto,
+  tmcSuperato,
+  voceDaArticolo,
+} from "MODULO";
+
+const lotti = Array.from({ length: 14 }, (_, indice) => ({
+  id: indice + 1,
+  codice_lotto: `L${indice + 1}`,
+  articolo: "Guanciale",
+  categoria: "Suino",
+  quantita_disponibile: 25,
+  unita_misura: "kg",
+  data_tmc: "2026-11-29",
+}));
+
+if (formattaQuantitaLotto(25, "kg") !== "25 kg") process.exit(1);
+if (!tmcSuperato(lotti[0], "2026-12-22")) process.exit(2);
+if (tmcSuperato({ data_scadenza: "2026-11-29" }, "2026-12-22")) process.exit(3);
+if (!testoDataLotto(lotti[0], "2026-12-22").includes("superato")) process.exit(4);
+if (!testoLancioLotto(lotti[0], "2026-12-22").includes("L1")) process.exit(5);
+if (testoLancioLotto(null) !== "Seleziona lotto") process.exit(6);
+
+const prima = paginaLotti(lotti, 0);
+if (prima.voci.length !== 12 || prima.pagine !== 2 || prima.pagina !== 0) process.exit(7);
+const seconda = paginaLotti(lotti, 1);
+if (seconda.voci.length !== 2 || seconda.pagina !== 1) process.exit(8);
+if (paginaLotti(lotti, 9).pagina !== 1) process.exit(9);
+if (paginaDelLotto(lotti, 13) !== 1) process.exit(10);
+if (paginaDelLotto(lotti, 1) !== 0) process.exit(11);
+const articolo = { id: 9, nome: "Bresaola", codice: "BR1", categoria: "Bovino", unita_misura: "kg" };
+if (testoLancioArticolo(null) !== "Seleziona articolo") process.exit(12);
+if (!testoLancioArticolo(articolo, true).includes("Bovino")) process.exit(13);
+if (voceDaArticolo(articolo, false).titolo !== "Bresaola") process.exit(14);
+if (voceDaArticolo(articolo, true).sottotitolo.includes("Bovino") !== true) process.exit(15);
+""".replace("MODULO", modulo)
+        risultato = subprocess.run(
+            [nodo, "--input-type=module", "-e", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            risultato.returncode,
+            0,
+            risultato.stderr or risultato.stdout,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
