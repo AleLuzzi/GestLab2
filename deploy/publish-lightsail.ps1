@@ -10,7 +10,7 @@
   .\deploy\publish-lightsail.ps1 -AdminEmail "tu@example.com"
 
 .EXAMPLE
-  .\deploy\publish-lightsail.ps1 -Source Git -GitRef main -Domain gestlab.example.com -Https
+  .\deploy\publish-lightsail.ps1 -Source Git -GitRef master -Domain gestlab.example.com -Https
 #>
 [CmdletBinding()]
 param(
@@ -25,7 +25,7 @@ param(
     [ValidateSet("Local", "Git")]
     [string]$Source = "Local",
     [string]$GitRepo = "https://github.com/AleLuzzi/GestLab2.git",
-    [string]$GitRef = "main",
+    [string]$GitRef = "master",
     [string]$EnvFile = "",
     [string]$AdminEmail = "alessandro.luzzi77@gmail.com",
     [string]$AdminPassword = "",
@@ -114,19 +114,41 @@ function Get-EnvMap {
 
 function Write-EnvFile {
     param([string]$Path, [hashtable]$Map)
-    $lines = @(
-        "DB_HOST=$($Map.DB_HOST)",
-        "DB_PORT=$($Map.DB_PORT)",
-        "DB_NAME=$($Map.DB_NAME)",
-        "DB_USER=$($Map.DB_USER)",
-        "DB_PWD=$($Map.DB_PWD)",
-        "JWT_SECRET=$($Map.JWT_SECRET)",
-        "GESTLAB_ADMIN_EMAIL=$($Map.GESTLAB_ADMIN_EMAIL)",
-        "GESTLAB_ADMIN_PASSWORD=$($Map.GESTLAB_ADMIN_PASSWORD)",
-        "GESTLAB_TENANT_NOME=$($Map.GESTLAB_TENANT_NOME)"
+    $ordered = @(
+        "GESTLAB_ENV",
+        "DB_HOST",
+        "DB_PORT",
+        "DB_NAME",
+        "DB_USER",
+        "DB_PWD",
+        "DB_POOL_SIZE",
+        "DB_SSL_CA",
+        "JWT_SECRET",
+        "GESTLAB_ADMIN_EMAIL",
+        "GESTLAB_ADMIN_PASSWORD",
+        "GESTLAB_TENANT_NOME",
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_USER",
+        "SMTP_PASSWORD",
+        "SMTP_FROM",
+        "SMTP_USE_TLS",
+        "GESTLAB_PUBLIC_URL",
+        "LETSENCRYPT_EMAIL",
+        "SENTRY_DSN"
     )
-    if ($Map.ContainsKey("LETSENCRYPT_EMAIL") -and $Map.LETSENCRYPT_EMAIL) {
-        $lines += "LETSENCRYPT_EMAIL=$($Map.LETSENCRYPT_EMAIL)"
+    $lines = @()
+    $written = @{}
+    foreach ($key in $ordered) {
+        if ($Map.ContainsKey($key) -and -not [string]::IsNullOrWhiteSpace([string]$Map[$key])) {
+            $lines += "$key=$($Map[$key])"
+            $written[$key] = $true
+        }
+    }
+    foreach ($key in ($Map.Keys | Sort-Object)) {
+        if (-not $written.ContainsKey($key) -and -not [string]::IsNullOrWhiteSpace([string]$Map[$key])) {
+            $lines += "$key=$($Map[$key])"
+        }
     }
     Set-Content -Path $Path -Value $lines -Encoding ascii
 }
@@ -179,6 +201,7 @@ Write-Host "Istanza: $InstanceName"
 Write-Host "Sorgente codice: $Source"
 
 $envMap = Get-EnvMap $EnvFile
+if (-not $envMap.ContainsKey("GESTLAB_ENV") -or -not $envMap.GESTLAB_ENV) { $envMap.GESTLAB_ENV = "production" }
 if (-not $envMap.ContainsKey("DB_HOST") -or -not $envMap.DB_HOST) { $envMap.DB_HOST = "127.0.0.1" }
 if (-not $envMap.ContainsKey("DB_PORT") -or -not $envMap.DB_PORT) { $envMap.DB_PORT = "3306" }
 if (-not $envMap.ContainsKey("DB_NAME") -or -not $envMap.DB_NAME) { $envMap.DB_NAME = "gestlab" }

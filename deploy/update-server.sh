@@ -6,7 +6,7 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-/opt/gestlab/app}"
 APP_USER="${APP_USER:-ubuntu}"
 SOURCE_MODE="${SOURCE_MODE:-git}"
-GIT_REF="${GIT_REF:-main}"
+GIT_REF="${GIT_REF:-master}"
 BUNDLE_PATH="${BUNDLE_PATH:-/tmp/gestlab-src.tgz}"
 
 while [[ $# -gt 0 ]]; do
